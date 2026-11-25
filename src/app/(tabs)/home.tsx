@@ -1,11 +1,10 @@
-import { View } from "react-native";
+import FilterChips from "@/components/filters";
 import InnElementMinimal from "@/components/inn-minimal";
-import { FlatList } from "react-native-gesture-handler";
-import { Text } from "react-native";
-import { useEffect, useState } from "react";
-import FilterChips from "@/components/Filters";
 import { useFavorites } from "@/context/favorites-context";
 import api from "@/services/axios";
+import { useEffect, useState } from "react";
+import { Text, View } from "react-native";
+import { FlatList } from "react-native-gesture-handler";
 
 export default function Tab() {
   const [inns, setInns] = useState([]);
@@ -42,13 +41,13 @@ export default function Tab() {
     <View>
       <Text>Zapato</Text>
       <FilterChips fieldKey="city" onSelectFilter={(val) => setFilterCity(val)} />
-      <FilterChips fieldKey="state" onSelectFilter={(val) => setFilterState(val)}/>
-      
+      <FilterChips fieldKey="state" onSelectFilter={(val) => setFilterState(val)} />
+
       <FlatList
         data={filteredData}
         keyExtractor={(item: any) => item.id.toString()}
         horizontal
-        showsHorizontalScrollIndicator={false} 
+        showsHorizontalScrollIndicator={false}
         renderItem={({ item }: { item: any }) => (
           <InnElementMinimal id={item.id.toString()} />
         )}
@@ -59,7 +58,7 @@ export default function Tab() {
         data={favoriteData}
         keyExtractor={(item: any) => `fav-${item.id}`}
         horizontal
-        showsHorizontalScrollIndicator={false} 
+        showsHorizontalScrollIndicator={false}
         renderItem={({ item }: { item: any }) => (
           <InnElementMinimal id={item.id.toString()} />
         )}

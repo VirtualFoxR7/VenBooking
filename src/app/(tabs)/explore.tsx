@@ -4,7 +4,7 @@ import InnElementMinimal from "@/components/inn-minimal";
 import { FlatList } from "react-native-gesture-handler";
 import { Text } from "react-native";
 import { useEffect, useState } from "react";
-import FilterChips from "@/components/Filters";
+import FilterChips from "@/components/filters";
 import api from "@/services/axios";
 
 export default function Tab() {
