@@ -1,18 +1,22 @@
-// Resumen: Componente RoomElementMinimal sin estilos internos, consumiendo el endpoint /rooms/:id y adaptado a la interfaz RoomData.
-import { Colors } from "@/constants/theme";
+// Resumen: Actualiza RoomElement para priorizar room.images[0] con respaldo en room.image_url manteniendo estilos globales, datos de la habitación y navegación al detalle.
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import api from "@/services/axios";
+import { Images, InnStyles, PressableStyles } from "@/constants/global-styles";
 import { RoomData } from "@/types/room";
+
+interface RoomWithGallery extends RoomData {
+    images?: string[];
+}
 
 interface Props {
     id: string;
 }
 
-export default function RoomElementMinimal({ id }: Props) {
-    const [room, setRoom] = useState<RoomData | null>(null);
+export default function RoomElement({ id }: Props) {
+    const [room, setRoom] = useState<RoomWithGallery | null>(null);
     const [isLoading, setIsLoading] = useState(true);
 
     const handlePressDetails = () => {
@@ -55,50 +59,36 @@ export default function RoomElementMinimal({ id }: Props) {
         );
     }
 
+    const coverUrl = room.images?.[0] || room.image_url || undefined;
+
     return (
         <Pressable
             onPress={handlePressDetails}
-            style={({ pressed }) => ({
-                flexDirection: "row",
-                backgroundColor: pressed
-                    ? Colors.light.backgroundSelected
-                    : Colors.light.backgroundElement,
-                flexGrow: 100,
-                margin: 10,
-                padding: 10,
-                borderRadius: 25,
-                maxHeight: 250,
-            })}
+            style={({ pressed }) => [
+                PressableStyles.notPressed,
+                pressed && PressableStyles.pressed,
+            ]}
         >
-            <Image
-                style={{
-                    width: 100,
-                    height: 100,
-                    position: "relative",
-                    margin: 2.5,
-                    borderRadius: 20,
-                }}
-                source={{ uri: room.image_url }}
-                contentFit="cover"
-                transition={1000}
-            />
+            <Pressable onPress={handlePressDetails}>
+                <Image
+                    style={Images.InnMinimal}
+                    source={coverUrl ? { uri: coverUrl } : undefined}
+                    contentFit="cover"
+                    transition={1000}
+                />
+            </Pressable>
 
-            <View style={{ marginLeft: 10, maxWidth: 200, maxHeight: 100 }}>
+            <View style={InnStyles.MinimalContainer}>
                 <Text
-                    style={{
-                        fontSize: 25,
-                        fontWeight: "bold",
-                        color: Colors.light.primary,
-                    }}
+                    style={InnStyles.MinimalTitle}
                     numberOfLines={1}
                     adjustsFontSizeToFit
                 >
-                    Room {room.room_number}
+                    Room {room.room_number} - {room.type}
                 </Text>
-                <View style={{ flexGrow: 100, paddingLeft: 15 }}>
-                    <Text>{room.type}</Text>
+                <View>
+                    <Text>Quality: {room.quality}</Text>
                     <Text>Price: ${room.price}</Text>
-                    <Text numberOfLines={2}>{room.description}</Text>
                 </View>
             </View>
         </Pressable>

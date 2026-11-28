@@ -1,3 +1,4 @@
+// Resumen: Actualiza InnElement para usar la primera imagen de inn.images con respaldo en inn.image_url y tipar el arreglo opcional images en la respuesta de la posada.
 import { Colors } from "@/constants/theme";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -6,12 +7,16 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import api from "@/services/axios";
 import { InnData } from "@/types/inn";
 
+interface InnWithGallery extends InnData {
+  images?: string[];
+}
+
 interface Props {
   id: string;
 }
 
 export default function InnElement({ id }: Props) {
-  const [inn, setInn] = useState<InnData | null>(null);
+  const [inn, setInn] = useState<InnWithGallery | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const handlePressDetails = () => {
@@ -54,6 +59,8 @@ export default function InnElement({ id }: Props) {
     );
   }
 
+  const coverUri = inn.images?.[0] || inn.image_url || undefined;
+
   return (
     <Pressable
       onPress={handlePressDetails}
@@ -71,7 +78,7 @@ export default function InnElement({ id }: Props) {
     >
       <Image
         style={stylesElements.image}
-        source={{ uri: inn.image_url }}
+        source={coverUri ? { uri: coverUri } : undefined}
         contentFit="cover"
         transition={1000}
       />

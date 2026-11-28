@@ -1,4 +1,4 @@
-// Resumen: Componente VehicleElementMinimal para mostrar vehículos en formato compacto u horizontal, consumiendo el endpoint /vehicles/:id con la interfaz VehicleData.
+// Resumen: Actualiza VehicleElementMinimal para priorizar vehicle.images[0] con respaldo en vehicle.image_url, tipando el arreglo opcional images en la respuesta del vehículo.
 import { Colors } from "@/constants/theme";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -7,12 +7,16 @@ import { Pressable, Text, View } from "react-native";
 import api from "@/services/axios";
 import { VehicleData } from "@/types/vehicle";
 
+interface VehicleWithGallery extends VehicleData {
+    images?: string[];
+}
+
 interface Props {
     id: string;
 }
 
 export default function VehicleElementMinimal({ id }: Props) {
-    const [vehicle, setVehicle] = useState<VehicleData | null>(null);
+    const [vehicle, setVehicle] = useState<VehicleWithGallery | null>(null);
     const [isLoading, setIsLoading] = useState(true);
 
     const handlePressDetails = () => {
@@ -55,6 +59,8 @@ export default function VehicleElementMinimal({ id }: Props) {
         );
     }
 
+    const coverUrl = vehicle.images?.[0] || vehicle.image_url || undefined;
+
     return (
         <Pressable
             onPress={handlePressDetails}
@@ -78,7 +84,7 @@ export default function VehicleElementMinimal({ id }: Props) {
                     margin: 2.5,
                     borderRadius: 20,
                 }}
-                source={{ uri: vehicle.image_url }}
+                source={coverUrl ? { uri: coverUrl } : undefined}
                 contentFit="cover"
                 transition={1000}
             />

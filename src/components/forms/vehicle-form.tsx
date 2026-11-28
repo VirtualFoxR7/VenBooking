@@ -1,9 +1,9 @@
-// Resumen: Corrige el error de tipos en VehicleForm reemplazando z.coerce.number() por z.number() en year, price y capacity y convirtiendo los valores numéricos en onChangeText.
+// Resumen: Actualiza VehicleForm para administrar múltiples URLs de galería con useFieldArray y enviar images junto con image_url a POST /vehicles manteniendo la validación numérica de año, precio y capacidad.
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Picker } from "@react-native-picker/picker";
 import { router } from "expo-router";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useFieldArray, useForm } from "react-hook-form";
 import {
     ActivityIndicator,
     Alert,
@@ -28,6 +28,14 @@ interface VehicleFormProps {
 
 const currentYear = new Date().getFullYear() + 1;
 
+const galleryItemSchema = z.object({
+    url: z
+        .string()
+        .trim()
+        .url("Ingresa una URL válida")
+        .or(z.literal("")),
+});
+
 const vehicleFormSchema = z.object({
     inn_id: z.number().int().positive("Selecciona una posada"),
     type: z.string().trim().min(2, "Ingresa el tipo de vehículo"),
@@ -45,6 +53,7 @@ const vehicleFormSchema = z.object({
         .trim()
         .url("Ingresa una URL válida")
         .or(z.literal("")),
+    galleryImages: z.array(galleryItemSchema),
     price: z.number().positive("El precio debe ser mayor que 0"),
     capacity: z.number().int().positive("La capacidad debe ser al menos 1"),
 });
@@ -71,9 +80,15 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
             registration_plate: "",
             description: "",
             image_url: "",
+            galleryImages: [],
             price: 0,
             capacity: 0,
         },
+    });
+
+    const { fields, append, remove } = useFieldArray({
+        control,
+        name: "galleryImages",
     });
 
     useEffect(() => {
@@ -103,6 +118,16 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
 
     const onSubmit = async (values: VehicleFormValues) => {
         try {
+            const extraUrls = values.galleryImages
+                .map((item) => item.url.trim())
+                .filter(Boolean);
+
+            const combinedImages = Array.from(
+                new Set(
+                    [values.image_url.trim(), ...extraUrls].filter(Boolean)
+                )
+            );
+
             const payload = {
                 inn_id: values.inn_id,
                 type: values.type,
@@ -111,10 +136,11 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
                 year: values.year,
                 registration_plate: values.registration_plate,
                 description: values.description,
-                image_url: values.image_url || null,
+                image_url: combinedImages[0] || null,
+                images: combinedImages,
                 price: values.price,
                 capacity: values.capacity,
-                status: "available",
+                status: 0,
                 block: 0,
             };
 
@@ -272,7 +298,7 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
                 render={({ field: { onChange, onBlur, value } }) => (
                     <TextInput
                         style={[stylesl.input, errors.image_url && stylesl.inputError]}
-                        placeholder="URL de imagen"
+                        placeholder="URL de imagen principal"
                         value={value}
                         onBlur={onBlur}
                         onChangeText={onChange}
@@ -282,6 +308,47 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
                 )}
             />
             {errors.image_url && <Text style={stylesl.errorText}>{errors.image_url.message}</Text>}
+
+            {fields.map((field, index) => (
+                <View key={field.id}>
+                    <Controller
+                        control={control}
+                        name={`galleryImages.${index}.url`}
+                        render={({ field: { onChange, onBlur, value } }) => (
+                            <TextInput
+                                style={[
+                                    stylesl.input,
+                                    errors.galleryImages?.[index]?.url && stylesl.inputError,
+                                ]}
+                                placeholder={`URL de galería ${index + 2}`}
+                                value={value}
+                                onBlur={onBlur}
+                                onChangeText={onChange}
+                                autoCapitalize="none"
+                                keyboardType="url"
+                            />
+                        )}
+                    />
+                    {errors.galleryImages?.[index]?.url && (
+                        <Text style={stylesl.errorText}>
+                            {errors.galleryImages[index]?.url?.message}
+                        </Text>
+                    )}
+                    <TouchableOpacity
+                        style={stylesl.button}
+                        onPress={() => remove(index)}
+                    >
+                        <Text style={stylesl.buttonText}>Quitar foto</Text>
+                    </TouchableOpacity>
+                </View>
+            ))}
+
+            <TouchableOpacity
+                style={stylesl.button}
+                onPress={() => append({ url: "" })}
+            >
+                <Text style={stylesl.buttonText}>Agregar foto a la galería</Text>
+            </TouchableOpacity>
 
             <Controller
                 control={control}

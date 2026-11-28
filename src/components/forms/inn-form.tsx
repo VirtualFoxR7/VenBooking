@@ -1,10 +1,10 @@
-// Resumen: Define el componente InnForm validado con Zod y react-hook-form que precarga email y user_id desde SecureStore, consulta en cascada /states, /municipalities y /parishes mostrando nombres y guardando IDs, y envía la nueva posada a POST /inns con valores por defecto en block y quality.
+// Resumen: Actualiza InnForm para gestionar múltiples URLs de galería en el formulario con useFieldArray y enviar images junto con image_url a POST /inns.
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Picker } from "@react-native-picker/picker";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useFieldArray, useForm } from "react-hook-form";
 import {
     ActivityIndicator,
     Alert,
@@ -27,6 +27,14 @@ interface LocationItem {
     status?: number;
 }
 
+const galleryItemSchema = z.object({
+    url: z
+        .string()
+        .trim()
+        .url("Ingresa una URL válida")
+        .or(z.literal("")),
+});
+
 const innFormSchema = z.object({
     name: z.string().trim().min(3, "El nombre debe tener al menos 3 caracteres"),
     description: z.string().trim().min(10, "La descripción debe tener al menos 10 caracteres"),
@@ -35,6 +43,7 @@ const innFormSchema = z.object({
         .trim()
         .url("Ingresa una URL válida")
         .or(z.literal("")),
+    galleryImages: z.array(galleryItemSchema),
     phone: z.string().trim().min(7, "Ingresa un teléfono válido"),
     email: z.string().trim().email("Ingresa un correo electrónico válido"),
     state_id: z.number().int().positive("Selecciona un estado"),
@@ -65,12 +74,18 @@ export default function InnForm() {
             name: "",
             description: "",
             image_url: "",
+            galleryImages: [],
             phone: "",
             email: "",
             state_id: 0,
             municipality_id: 0,
             parish_id: 0,
         },
+    });
+
+    const { fields, append, remove } = useFieldArray({
+        control,
+        name: "galleryImages",
     });
 
     const selectedStateId = watch("state_id");
@@ -176,15 +191,26 @@ export default function InnForm() {
         }
 
         try {
+            const extraUrls = values.galleryImages
+                .map((item) => item.url.trim())
+                .filter(Boolean);
+
+            const combinedImages = Array.from(
+                new Set(
+                    [values.image_url.trim(), ...extraUrls].filter(Boolean)
+                )
+            );
+
             const payload = {
                 name: values.name,
                 description: values.description,
-                image_url: values.image_url || null,
+                image_url: combinedImages[0] || null,
+                images: combinedImages,
                 phone: values.phone,
                 email: values.email,
                 user_id: userId,
                 block: 0,
-                quality: "media",
+                quality: "Media",
                 state_id: values.state_id,
                 municipality_id: values.municipality_id,
                 parish_id: values.parish_id,
@@ -257,7 +283,7 @@ export default function InnForm() {
                 render={({ field: { onChange, onBlur, value } }) => (
                     <TextInput
                         style={[stylesl.input, errors.image_url && stylesl.inputError]}
-                        placeholder="URL de imagen"
+                        placeholder="URL de imagen principal"
                         value={value}
                         onBlur={onBlur}
                         onChangeText={onChange}
@@ -267,6 +293,47 @@ export default function InnForm() {
                 )}
             />
             {errors.image_url && <Text style={stylesl.errorText}>{errors.image_url.message}</Text>}
+
+            {fields.map((field, index) => (
+                <View key={field.id}>
+                    <Controller
+                        control={control}
+                        name={`galleryImages.${index}.url`}
+                        render={({ field: { onChange, onBlur, value } }) => (
+                            <TextInput
+                                style={[
+                                    stylesl.input,
+                                    errors.galleryImages?.[index]?.url && stylesl.inputError,
+                                ]}
+                                placeholder={`URL de galería ${index + 2}`}
+                                value={value}
+                                onBlur={onBlur}
+                                onChangeText={onChange}
+                                autoCapitalize="none"
+                                keyboardType="url"
+                            />
+                        )}
+                    />
+                    {errors.galleryImages?.[index]?.url && (
+                        <Text style={stylesl.errorText}>
+                            {errors.galleryImages[index]?.url?.message}
+                        </Text>
+                    )}
+                    <TouchableOpacity
+                        style={stylesl.button}
+                        onPress={() => remove(index)}
+                    >
+                        <Text style={stylesl.buttonText}>Quitar foto</Text>
+                    </TouchableOpacity>
+                </View>
+            ))}
+
+            <TouchableOpacity
+                style={stylesl.button}
+                onPress={() => append({ url: "" })}
+            >
+                <Text style={stylesl.buttonText}>Agregar foto a la galería</Text>
+            </TouchableOpacity>
 
             <Controller
                 control={control}

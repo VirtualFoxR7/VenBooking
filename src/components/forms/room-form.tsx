@@ -1,9 +1,9 @@
-// Resumen: Ajusta el esquema Zod y useForm en RoomForm para tipar price y capacity como number y convertir el texto ingresado en los inputs numéricos antes de validar.
+// Resumen: Actualiza RoomForm para gestionar múltiples URLs de galería con useFieldArray y enviar images junto con image_url a POST /rooms manteniendo la validación numérica de precio y capacidad.
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Picker } from "@react-native-picker/picker";
 import { router } from "expo-router";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useFieldArray, useForm } from "react-hook-form";
 import {
     ActivityIndicator,
     Alert,
@@ -26,6 +26,14 @@ interface RoomFormProps {
     defaultInnId?: number;
 }
 
+const galleryItemSchema = z.object({
+    url: z
+        .string()
+        .trim()
+        .url("Ingresa una URL válida")
+        .or(z.literal("")),
+});
+
 const roomFormSchema = z.object({
     inn_id: z.number().int().positive("Selecciona una posada"),
     room_number: z.string().trim().min(1, "Ingresa el número de habitación"),
@@ -36,6 +44,7 @@ const roomFormSchema = z.object({
         .trim()
         .url("Ingresa una URL válida")
         .or(z.literal("")),
+    galleryImages: z.array(galleryItemSchema),
     price: z.number().positive("El precio debe ser mayor que 0"),
     capacity: z.number().int().positive("La capacidad debe ser al menos 1"),
 });
@@ -59,9 +68,15 @@ export default function RoomForm({ defaultInnId }: RoomFormProps) {
             type: "",
             description: "",
             image_url: "",
+            galleryImages: [],
             price: 0,
             capacity: 0,
         },
+    });
+
+    const { fields, append, remove } = useFieldArray({
+        control,
+        name: "galleryImages",
     });
 
     useEffect(() => {
@@ -91,16 +106,27 @@ export default function RoomForm({ defaultInnId }: RoomFormProps) {
 
     const onSubmit = async (values: RoomFormValues) => {
         try {
+            const extraUrls = values.galleryImages
+                .map((item) => item.url.trim())
+                .filter(Boolean);
+
+            const combinedImages = Array.from(
+                new Set(
+                    [values.image_url.trim(), ...extraUrls].filter(Boolean)
+                )
+            );
+
             const payload = {
                 inn_id: values.inn_id,
                 room_number: values.room_number,
                 type: values.type,
-                quality: "media",
-                image_url: values.image_url || null,
+                quality: "Media",
+                image_url: combinedImages[0] || null,
+                images: combinedImages,
                 description: values.description,
                 price: values.price,
                 capacity: values.capacity,
-                status: "available",
+                status: 1,
                 block: 0,
             };
 
@@ -205,7 +231,7 @@ export default function RoomForm({ defaultInnId }: RoomFormProps) {
                 render={({ field: { onChange, onBlur, value } }) => (
                     <TextInput
                         style={[stylesl.input, errors.image_url && stylesl.inputError]}
-                        placeholder="URL de imagen"
+                        placeholder="URL de imagen principal"
                         value={value}
                         onBlur={onBlur}
                         onChangeText={onChange}
@@ -215,6 +241,47 @@ export default function RoomForm({ defaultInnId }: RoomFormProps) {
                 )}
             />
             {errors.image_url && <Text style={stylesl.errorText}>{errors.image_url.message}</Text>}
+
+            {fields.map((field, index) => (
+                <View key={field.id}>
+                    <Controller
+                        control={control}
+                        name={`galleryImages.${index}.url`}
+                        render={({ field: { onChange, onBlur, value } }) => (
+                            <TextInput
+                                style={[
+                                    stylesl.input,
+                                    errors.galleryImages?.[index]?.url && stylesl.inputError,
+                                ]}
+                                placeholder={`URL de galería ${index + 2}`}
+                                value={value}
+                                onBlur={onBlur}
+                                onChangeText={onChange}
+                                autoCapitalize="none"
+                                keyboardType="url"
+                            />
+                        )}
+                    />
+                    {errors.galleryImages?.[index]?.url && (
+                        <Text style={stylesl.errorText}>
+                            {errors.galleryImages[index]?.url?.message}
+                        </Text>
+                    )}
+                    <TouchableOpacity
+                        style={stylesl.button}
+                        onPress={() => remove(index)}
+                    >
+                        <Text style={stylesl.buttonText}>Quitar foto</Text>
+                    </TouchableOpacity>
+                </View>
+            ))}
+
+            <TouchableOpacity
+                style={stylesl.button}
+                onPress={() => append({ url: "" })}
+            >
+                <Text style={stylesl.buttonText}>Agregar foto a la galería</Text>
+            </TouchableOpacity>
 
             <Controller
                 control={control}
