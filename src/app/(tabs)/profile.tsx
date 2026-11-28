@@ -1,4 +1,4 @@
-// Resumen: Guarda el objeto parseado de SecureStore en el estado userData y lo reutiliza para mostrar el correo y condicionar el botón de posadero.
+// Resumen: Agrega un botón condicional en Profile para usuarios con rol "posadero" que navega hacia la ruta /user-elements.
 import { ProfileStyle } from "@/constants/global-styles";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -79,12 +79,21 @@ const Profile = () => {
         </View>
 
         {userData?.profile_type === "posadero" && (
-          <Pressable
-            style={ProfileStyle.pressable}
-            onPress={() => router.push("/adding-form")}
-          >
-            <Text style={ProfileStyle.GeneralText}>Añadir Posada</Text>
-          </Pressable>
+          <>
+            <Pressable
+              style={ProfileStyle.pressable}
+              onPress={() => router.push("/adding-form")}
+            >
+              <Text style={ProfileStyle.GeneralText}>Añadir Posada</Text>
+            </Pressable>
+
+            <Pressable
+              style={ProfileStyle.pressable}
+              onPress={() => router.push("/user-elements")}
+            >
+              <Text style={ProfileStyle.GeneralText}>Mis Elementos</Text>
+            </Pressable>
+          </>
         )}
 
         <Pressable style={ProfileStyle.pressable} onPress={handleLogout}>

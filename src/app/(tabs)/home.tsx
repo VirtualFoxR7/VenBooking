@@ -1,70 +1,109 @@
-// Resumen: Pantalla principal actualizada para integrar la carga y visualización de vehículos (vehicles) mediante un FlatList horizontal, manteniendo todas las variables locales en inglés.
-import FilterChips from "@/components/filters";
+// Resumen: Actualiza Tab para leer la sesión del usuario desde SecureStore y mostrar únicamente las posadas, habitaciones y vehículos registrados por el posadero actual, eliminando los listados generales.
+import { useEffect, useMemo, useState } from "react";
+import { Text } from "react-native";
+import { FlatList, ScrollView } from "react-native-gesture-handler";
+import * as SecureStore from "expo-secure-store";
 import InnElementMinimal from "@/components/inn/minimal";
 import RoomElementMinimal from "@/components/room/minimal";
 import VehicleElementMinimal from "@/components/vehicle/minimal";
-import { useFavorites } from "@/context/favorites-context";
 import api from "@/services/axios";
-import { useEffect, useState } from "react";
-import { ScrollView, Text } from "react-native";
-import { FlatList } from "react-native-gesture-handler";
 
 export default function Tab() {
-  const [inns, setInns] = useState([]);
-  const [rooms, setRooms] = useState([]);
-  const [vehicles, setVehicles] = useState([]);
-  const [filterState, setFilterState] = useState<string | null>(null);
-  const [filterCity, setFilterCity] = useState<string | null>(null);
-
-  const { favorites } = useFavorites();
+  const [userId, setUserId] = useState<number | null>(null);
+  const [inns, setInns] = useState<any[]>([]);
+  const [rooms, setRooms] = useState<any[]>([]);
+  const [vehicles, setVehicles] = useState<any[]>([]);
 
   useEffect(() => {
-    const fetchAppData = async () => {
+    const fetchOwnerData = async () => {
       try {
-        const innsResponse = await api.get('/inns');
-        if (innsResponse.data.success) {
-          setInns(innsResponse.data.data);
+        const rawSession = await SecureStore.getItemAsync("userSession");
+        let currentUserId: number | null = null;
+
+        if (rawSession) {
+          const session = JSON.parse(rawSession);
+          const currentUser = session?.user || session;
+          const resolvedId =
+            currentUser?.id ?? currentUser?.user_id ?? currentUser?.userId;
+          if (resolvedId) {
+            currentUserId = Number(resolvedId);
+            setUserId(currentUserId);
+          }
         }
 
-        const roomsResponse = await api.get('/rooms');
-        if (roomsResponse.data.success) {
-          setRooms(roomsResponse.data.data);
+        if (!currentUserId) {
+          setInns([]);
+          setRooms([]);
+          setVehicles([]);
+          return;
         }
 
-        const vehiclesResponse = await api.get('/vehicles');
-        if (vehiclesResponse.data.success) {
-          setVehicles(vehiclesResponse.data.data);
-        }
+        const [innsResponse, roomsResponse, vehiclesResponse] = await Promise.all([
+          api.get("/inns"),
+          api.get("/rooms"),
+          api.get("/vehicles"),
+        ]);
+
+        const allInns: any[] = Array.isArray(innsResponse.data?.data)
+          ? innsResponse.data.data
+          : Array.isArray(innsResponse.data)
+            ? innsResponse.data
+            : [];
+
+        const allRooms: any[] = Array.isArray(roomsResponse.data?.data)
+          ? roomsResponse.data.data
+          : Array.isArray(roomsResponse.data)
+            ? roomsResponse.data
+            : [];
+
+        const allVehicles: any[] = Array.isArray(vehiclesResponse.data?.data)
+          ? vehiclesResponse.data.data
+          : Array.isArray(vehiclesResponse.data)
+            ? vehiclesResponse.data
+            : [];
+
+        const ownedInns = allInns.filter(
+          (item: any) => Number(item.user_id) === currentUserId
+        );
+        const ownedInnIds = new Set(ownedInns.map((item: any) => Number(item.id)));
+
+        const ownedRooms = allRooms.filter((item: any) =>
+          item.user_id !== undefined
+            ? Number(item.user_id) === currentUserId
+            : ownedInnIds.has(Number(item.inn_id))
+        );
+
+        const ownedVehicles = allVehicles.filter((item: any) =>
+          item.user_id !== undefined
+            ? Number(item.user_id) === currentUserId
+            : ownedInnIds.has(Number(item.inn_id))
+        );
+
+        setInns(ownedInns);
+        setRooms(ownedRooms);
+        setVehicles(ownedVehicles);
       } catch (error) {
-        console.error("Error loading application data:", error);
+        console.error("Error al cargar los registros del posadero:", error);
       }
     };
 
-    fetchAppData();
+    fetchOwnerData();
   }, []);
 
-  const filteredData = inns.filter((item: any) => {
-    const selectedState = filterState ? item.state === filterState : true;
-    const selectedCity = filterCity ? item.municipality === filterCity : true;
-    return selectedState && selectedCity;
-  });
-
-  const favoriteData = inns.filter((item: any) => favorites.includes(item.id.toString()));
+  const ownerInns = useMemo(() => inns, [inns]);
+  const ownerRooms = useMemo(() => rooms, [rooms]);
+  const ownerVehicles = useMemo(() => vehicles, [vehicles]);
 
   return (
     <ScrollView
       style={{ flex: 1 }}
-      contentContainerStyle={{ paddingBottom: 100 }}
+      contentContainerStyle={{ paddingBottom: 100, paddingHorizontal: 12, paddingTop: 12 }}
       showsVerticalScrollIndicator={false}
     >
-      <Text>Zapato</Text>
-      <FilterChips fieldKey="city" onSelectFilter={(val) => setFilterCity(val)} />
-      <FilterChips fieldKey="state" onSelectFilter={(val) => setFilterState(val)} />
-
-      <Text>Inns</Text>
+      <Text>Mis Posadas</Text>
       <FlatList
-        data={filteredData}
-        keyExtractor={(item: any) => item.id.toString()}
+        data={ownerInns}
+        keyExtractor={(item: any) => `inn-${item.id.toString()}`}
         horizontal
         showsHorizontalScrollIndicator={false}
         renderItem={({ item }: { item: any }) => (
@@ -72,10 +111,10 @@ export default function Tab() {
         )}
       />
 
-      <Text>Rooms</Text>
+      <Text>Mis Habitaciones</Text>
       <FlatList
-        data={rooms}
-        keyExtractor={(item: any) => item.id.toString()}
+        data={ownerRooms}
+        keyExtractor={(item: any) => `room-${item.id.toString()}`}
         horizontal
         showsHorizontalScrollIndicator={false}
         renderItem={({ item }: { item: any }) => (
@@ -83,10 +122,10 @@ export default function Tab() {
         )}
       />
 
-      <Text>Vehicles</Text>
+      <Text>Mis Vehículos</Text>
       <FlatList
-        data={vehicles}
-        keyExtractor={(item: any) => item.id.toString()}
+        data={ownerVehicles}
+        keyExtractor={(item: any) => `vehicle-${item.id.toString()}`}
         horizontal
         showsHorizontalScrollIndicator={false}
         renderItem={({ item }: { item: any }) => (
@@ -94,16 +133,7 @@ export default function Tab() {
         )}
       />
 
-      <Text>Mis Favoritos</Text>
-      <FlatList
-        data={favoriteData}
-        keyExtractor={(item: any) => `fav-${item.id}`}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        renderItem={({ item }: { item: any }) => (
-          <InnElementMinimal id={item.id.toString()} />
-        )}
-      />
+      {!userId && <Text>Inicia sesión como posadero para ver tus registros.</Text>}
     </ScrollView>
   );
 }

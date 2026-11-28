@@ -1,48 +1,141 @@
-// Resumen del código: Se asigna 'flex: 1' al contenedor contenedor principal y se añade 'contentContainerStyle' con 'paddingBottom' en el FlatList para evitar que la barra inferior oculte los últimos elementos de la lista.
-import { View } from "react-native";
-import InnElement from "@/components/inn/full";
+// Resumen: Muestra los chips de filtro de ubicación solo cuando la categoría activa es "inn" (Posada) y oculta los filtros al cambiar a "room" o "vehicle".
+import { useEffect, useMemo, useState } from "react";
+import { Text, TouchableOpacity, View } from "react-native";
 import { FlatList } from "react-native-gesture-handler";
-import { useEffect, useState } from "react";
 import FilterChips from "@/components/filters";
+import InnElement from "@/components/inn/full";
+import RoomElement from "@/components/room/full";
+import VehicleElement from "@/components/vehicle/full";
+import { PressableStyles, stylesl } from "@/constants/global-styles";
 import api from "@/services/axios";
 
+type SearchCategory = "inn" | "room" | "vehicle";
+
+const CATEGORY_OPTIONS: { key: SearchCategory; label: string }[] = [
+  { key: "inn", label: "Posada" },
+  { key: "room", label: "Habitación" },
+  { key: "vehicle", label: "Vehículo" },
+];
+
 export default function Tab() {
+  const [category, setCategory] = useState<SearchCategory>("inn");
+
   const [inns, setInns] = useState<any[]>([]);
+  const [rooms, setRooms] = useState<any[]>([]);
+  const [vehicles, setVehicles] = useState<any[]>([]);
+
   const [filterState, setFilterState] = useState<string | null>(null);
   const [filterCity, setFilterCity] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchInns = async () => {
+    const fetchItemsByCategory = async () => {
       try {
-        const response = await api.get('/inns');
-        if (response.data.success) {
-          setInns(response.data.data);
+        if (category === "inn") {
+          const response = await api.get("/inns");
+          if (response.data?.success) {
+            setInns(Array.isArray(response.data.data) ? response.data.data : []);
+          }
+        } else if (category === "room") {
+          const response = await api.get("/rooms");
+          if (response.data?.success) {
+            setRooms(Array.isArray(response.data.data) ? response.data.data : []);
+          }
+        } else if (category === "vehicle") {
+          const response = await api.get("/vehicles");
+          if (response.data?.success) {
+            setVehicles(Array.isArray(response.data.data) ? response.data.data : []);
+          }
         }
       } catch (error) {
-        console.error("Error al cargar las posadas:", error);
+        console.error(`Error al cargar elementos de tipo ${category}:`, error);
       }
     };
 
-    fetchInns();
-  }, []);
+    fetchItemsByCategory();
+  }, [category]);
 
-  const filteredData = inns.filter((item: any) => {
-    const selectedState = filterState ? item.state === filterState : true;
-    const selectedCity = filterCity ? item.municipality === filterCity : true;
-    return selectedState && selectedCity;
-  });
+  const handleSelectCategory = (nextCategory: SearchCategory) => {
+    setCategory(nextCategory);
+    setFilterState(null);
+    setFilterCity(null);
+  };
+
+  const filteredData = useMemo(() => {
+    if (category === "inn") {
+      return inns.filter((item: any) => {
+        const matchesState = filterState ? item.state === filterState : true;
+        const matchesCity = filterCity ? item.municipality === filterCity : true;
+        return matchesState && matchesCity;
+      });
+    }
+
+    if (category === "room") {
+      return rooms;
+    }
+
+    return vehicles;
+  }, [category, inns, rooms, vehicles, filterState, filterCity]);
+
+  const renderFilters = () => {
+    if (category !== "inn") {
+      return null;
+    }
+
+    return (
+      <View style={{ width: "100%", marginBottom: 8 }}>
+        <FilterChips fieldKey="state" onSelectFilter={(val) => setFilterState(val)} />
+        <FilterChips fieldKey="city" onSelectFilter={(val) => setFilterCity(val)} />
+      </View>
+    );
+  };
+
+  const renderListItem = ({ item }: { item: any }) => {
+    if (category === "room") {
+      return <RoomElement id={item.id.toString()} />;
+    }
+    if (category === "vehicle") {
+      return <VehicleElement id={item.id.toString()} />;
+    }
+    return <InnElement id={item.id.toString()} />;
+  };
 
   return (
-    <View style={{ flex: 1 }}>
-      <FilterChips fieldKey="city" onSelectFilter={(val) => setFilterCity(val)} />
-      <FilterChips fieldKey="state" onSelectFilter={(val) => setFilterState(val)} />
+    <View style={{ flex: 1, width: "100%" }}>
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "space-between",
+          width: "100%",
+          paddingHorizontal: 12,
+          paddingTop: 12,
+          paddingBottom: 8,
+        }}
+      >
+        {CATEGORY_OPTIONS.map((option) => {
+          const isSelected = category === option.key;
+          return (
+            <TouchableOpacity
+              key={option.key}
+              style={[
+                stylesl.button,
+                { flex: 1, marginHorizontal: 4 },
+                isSelected ? PressableStyles.FilterChipsS : { backgroundColor: "#ccc" },
+              ]}
+              onPress={() => handleSelectCategory(option.key)}
+            >
+              <Text style={stylesl.buttonText}>{option.label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      {renderFilters()}
+
       <FlatList
         data={filteredData}
-        keyExtractor={(item: any) => item.id.toString()}
+        keyExtractor={(item: any) => `${category}-${item.id.toString()}`}
         contentContainerStyle={{ paddingBottom: 90 }}
-        renderItem={({ item }: { item: any }) => (
-          <InnElement id={item.id.toString()} />
-        )}
+        renderItem={renderListItem}
       />
     </View>
   );
