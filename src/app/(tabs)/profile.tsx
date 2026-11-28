@@ -1,4 +1,4 @@
-// Resumen: Actualiza el componente profile para leer los datos del usuario desde la clave userSession en SecureStore, mostrar nombre, correo y tipo de perfil, y limpiar tanto userToken como userSession al cerrar sesión.
+// Resumen: Guarda el objeto parseado de SecureStore en el estado userData y lo reutiliza para mostrar el correo y condicionar el botón de posadero.
 import { ProfileStyle } from "@/constants/global-styles";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -77,6 +77,16 @@ const Profile = () => {
             </Text>
           )}
         </View>
+
+        {userData?.profile_type === "posadero" && (
+          <Pressable
+            style={ProfileStyle.pressable}
+            onPress={() => router.push("/adding-form")}
+          >
+            <Text style={ProfileStyle.GeneralText}>Añadir Posada</Text>
+          </Pressable>
+        )}
+
         <Pressable style={ProfileStyle.pressable} onPress={handleLogout}>
           <Text style={ProfileStyle.GeneralText}>Log Out</Text>
         </Pressable>

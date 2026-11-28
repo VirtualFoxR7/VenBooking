@@ -1,4 +1,4 @@
-// Resumen: Componente InnElement actualizado con todas las variables locales traducidas al inglés.
+// Resumen: Actualiza la fuente de imagen de InnElement para priorizar inn.images[0] con respaldo en inn.image_url conservando los estilos globales y la navegación al detalle.
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -7,12 +7,16 @@ import api from "@/services/axios";
 import { Images, InnStyles, PressableStyles } from "@/constants/global-styles";
 import { InnData } from "@/types/inn";
 
+interface InnWithGallery extends InnData {
+  images?: string[];
+}
+
 interface Props {
   id: string;
 }
 
 export default function InnElement({ id }: Props) {
-  const [inn, setInn] = useState<InnData | null>(null);
+  const [inn, setInn] = useState<InnWithGallery | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const handlePressDetails = () => {
@@ -55,6 +59,8 @@ export default function InnElement({ id }: Props) {
     );
   }
 
+  const coverUrl = inn.images?.[0] || inn.image_url || undefined;
+
   return (
     <Pressable
       onPress={handlePressDetails}
@@ -66,7 +72,7 @@ export default function InnElement({ id }: Props) {
       <Pressable onPress={handlePressDetails}>
         <Image
           style={Images.InnMinimal}
-          source={{ uri: inn.image_url }}
+          source={coverUrl ? { uri: coverUrl } : undefined}
           contentFit="cover"
           transition={1000}
         />
