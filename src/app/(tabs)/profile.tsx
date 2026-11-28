@@ -11,25 +11,27 @@ import {
   View,
 } from "react-native";
 
-interface StoredUserData {
+interface UserSession {
+  id?: number;
   email?: string;
-  profile_type?: string;
+  first_name?: string;
+  last_name?: string;
+  profile_type?: string | null;
 }
 
-const profile = () => {
-  const [userData, setUserData] = useState<StoredUserData | null>(null);
+const Profile = () => {
+  const [userData, setUserData] = useState<UserSession | null>(null);
   const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
     async function loadData() {
       try {
-        const storedData = await SecureStore.getItemAsync("userData");
+        const storedData = await SecureStore.getItemAsync("userSession");
         if (storedData) {
-          const parsedUser: StoredUserData = JSON.parse(storedData);
-          setUserData(parsedUser);
+          setUserData(JSON.parse(storedData));
         }
       } catch (e) {
-        console.error("error al leer el dato", e);
+        console.error("Error al leer los datos de sesión:", e);
       } finally {
         setCargando(false);
       }
@@ -43,28 +45,37 @@ const profile = () => {
 
   const handleLogout = async () => {
     await SecureStore.deleteItemAsync("userToken");
-    await SecureStore.deleteItemAsync("userData");
+    await SecureStore.deleteItemAsync("userSession");
     router.replace("/login");
   };
+
+  const fullName = [userData?.first_name, userData?.last_name]
+    .filter(Boolean)
+    .join(" ") || "Usuario";
 
   return (
     <View style={ProfileStyle.global}>
       <Image
         style={[ProfileStyle.image]}
         source="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQlHdPPI8C5YxDHDyNMr0jdmUCpXkkPW_bSUA&s"
-        //TODO: Cambiar el source
         contentFit="cover"
         transition={1000}
-      ></Image>
+      />
       <View style={ProfileStyle.userInfo}>
         <View style={{ flexDirection: "row", flexGrow: 100 }}>
           <Text style={ProfileStyle.Name} numberOfLines={1} allowFontScaling>
-            {userData?.email ?? ""}
+            {fullName}
           </Text>
         </View>
         <View>
-          <Text style={ProfileStyle.GeneralText}>Username</Text>
-          <Text style={ProfileStyle.GeneralText}>Email</Text>
+          <Text style={ProfileStyle.GeneralText}>
+            {userData?.email || "Sin correo registrado"}
+          </Text>
+          {userData?.profile_type && (
+            <Text style={ProfileStyle.GeneralText}>
+              Rol: {userData.profile_type}
+            </Text>
+          )}
         </View>
 
         {userData?.profile_type === "posadero" && (
@@ -84,4 +95,4 @@ const profile = () => {
   );
 };
 
-export default profile;
+export default Profile;

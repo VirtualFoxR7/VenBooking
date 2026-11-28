@@ -1,3 +1,5 @@
+// Resumen: Integra watch para validar dinámicamente formato y registro vía /users/check-email, envía credenciales a /users/signin, guarda el token y los datos de sesión en SecureStore, y navega a /(tabs)/home.
+import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { router } from "expo-router";
 import { stylesl } from "@/constants/global-styles";
@@ -5,45 +7,100 @@ import * as SecureStore from "expo-secure-store";
 import { Controller, useForm } from "react-hook-form";
 import {
   Alert,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import * as z from "zod";
-import { Colors } from "../constants/theme";
+import api from "@/services/axios";
 import TestButton from "@/components/test-button";
 
-// 1. Definimos las reglas (el esquema)
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 const loginSchema = z.object({
   email: z.string().email("Correo electrónico no válido"),
   password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
 });
 
 export default function LoginScreen() {
-  // 2. Inicializamos el hook form
+  const [emailStatus, setEmailStatus] = useState<"idle" | "checking" | "registered" | "unregistered" | "invalid">("idle");
+  const [emailFeedback, setEmailFeedback] = useState("");
+
   const {
     control,
     handleSubmit,
-    formState: { errors },
+    watch,
+    formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(loginSchema),
   });
 
-  // 3. Función que se ejecuta si todo está bien
+  const watchedEmail = watch("email");
+
+  useEffect(() => {
+    const trimmed = (watchedEmail || "").trim();
+
+    if (!trimmed) {
+      setEmailStatus("idle");
+      setEmailFeedback("");
+      return;
+    }
+
+    if (!EMAIL_REGEX.test(trimmed)) {
+      setEmailStatus("invalid");
+      setEmailFeedback("Formato de correo electrónico no válido");
+      return;
+    }
+
+    setEmailStatus("checking");
+    setEmailFeedback("");
+
+    const timer = setTimeout(async () => {
+      try {
+        const response = await api.post("/users/check-email", { email: trimmed });
+        if (response.data?.available === false) {
+          setEmailStatus("registered");
+          setEmailFeedback("");
+        } else {
+          setEmailStatus("unregistered");
+          setEmailFeedback("Este correo no está registrado");
+        }
+      } catch (error: any) {
+        console.error("Error checking email:", error);
+        setEmailStatus("idle");
+        setEmailFeedback("");
+      }
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [watchedEmail]);
+
   const onSubmit = async (data: any) => {
-    const storedData = await SecureStore.getItemAsync("userData");
+    if (emailStatus === "unregistered") {
+      Alert.alert("Correo no registrado", "No existe una cuenta asociada a ese correo electrónico.");
+      return;
+    }
 
-    if (storedData) {
-      const user = JSON.parse(storedData);
+    try {
+      const response = await api.post("/users/signin", {
+        email: data.email,
+        password: data.password,
+      });
 
-      if (data.email === user.email && data.password === user.password) {
-        await SecureStore.setItemAsync("userToken", "UserTokenPlaceholder");
+      if (response.data.success && response.data.token) {
+        await SecureStore.setItemAsync("userToken", response.data.token);
+        if (response.data.data) {
+          await SecureStore.setItemAsync("userSession", JSON.stringify(response.data.data));
+        }
         router.replace("/(tabs)/home");
       } else {
-        Alert.alert("Error", "Credenciales incorrectas");
+        Alert.alert("Error", response.data.message || "Credenciales incorrectas");
       }
+    } catch (error: any) {
+      console.error("Error during login:", error);
+      const errorMessage = error.response?.data?.message || "No se pudo conectar con el servidor";
+      Alert.alert("Error de autenticación", errorMessage);
     }
   };
 
@@ -51,26 +108,28 @@ export default function LoginScreen() {
     <View style={stylesl.container}>
       <Text style={stylesl.title}>Iniciar Sesión</Text>
 
-      {/* Input Email */}
       <Controller
         control={control}
         name="email"
         render={({ field: { onChange, onBlur, value } }) => (
           <TextInput
-            style={[stylesl.input, errors.email && stylesl.inputError]}
+            style={[stylesl.input, (errors.email || emailStatus === "unregistered") && stylesl.inputError]}
             placeholder="Correo electrónico"
             onBlur={onBlur}
             onChangeText={onChange}
             value={value}
             keyboardType="email-address"
+            autoCapitalize="none"
           />
         )}
       />
       {errors.email && (
         <Text style={stylesl.errorText}>{errors.email.message}</Text>
       )}
+      {!errors.email && Boolean(emailFeedback) && (
+        <Text style={stylesl.errorText}>{emailFeedback}</Text>
+      )}
 
-      {/* Input Password */}
       <Controller
         control={control}
         name="password"
@@ -89,8 +148,12 @@ export default function LoginScreen() {
         <Text style={stylesl.errorText}>{errors.password.message}</Text>
       )}
 
-      <TouchableOpacity style={stylesl.button} onPress={handleSubmit(onSubmit)}>
-        <Text style={stylesl.buttonText}>Entrar</Text>
+      <TouchableOpacity
+        style={[stylesl.button, isSubmitting && { opacity: 0.7 }]}
+        onPress={handleSubmit(onSubmit)}
+        disabled={isSubmitting}
+      >
+        <Text style={stylesl.buttonText}>{isSubmitting ? "Entrando..." : "Entrar"}</Text>
       </TouchableOpacity>
 
       <TouchableOpacity
@@ -99,9 +162,15 @@ export default function LoginScreen() {
       >
         <Text style={stylesl.recoveryButtonText}>¿Olvidaste tu contraseña?</Text>
       </TouchableOpacity>
-      <TestButton/>
+
+      <TouchableOpacity
+        style={stylesl.recoveryButton}
+        onPress={() => router.push("/register")}
+      >
+        <Text style={stylesl.recoveryButtonText}>¿No tienes una cuenta? Regístrate</Text>
+      </TouchableOpacity>
+
+      <TestButton />
     </View>
   );
 }
-
-
