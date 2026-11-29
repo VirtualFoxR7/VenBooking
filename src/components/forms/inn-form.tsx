@@ -1,5 +1,5 @@
-// Resumen: Habilita y filtra en cascada los selectores de municipio (por state_id) y parroquia (por state_id y municipality_id) en InnForm para que sean seleccionables en cuanto existan coincidencias.
-import { useEffect, useState } from "react";
+// Resumen: Verifica sesión y token antes de enviar, protege la edición manual del correo y mantiene la cascada de estados, municipios y parroquias en InnForm.
+import { useEffect, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Picker } from "@react-native-picker/picker";
 import { router } from "expo-router";
@@ -59,12 +59,14 @@ type InnFormValues = z.infer<typeof innFormSchema>;
 
 export default function InnForm() {
     const [userId, setUserId] = useState<number | null>(null);
+    const [hasToken, setHasToken] = useState(false);
     const [states, setStates] = useState<LocationItem[]>([]);
     const [municipalities, setMunicipalities] = useState<LocationItem[]>([]);
     const [parishes, setParishes] = useState<LocationItem[]>([]);
     const [loadingStates, setLoadingStates] = useState(true);
     const [loadingMunicipalities, setLoadingMunicipalities] = useState(false);
     const [loadingParishes, setLoadingParishes] = useState(false);
+    const emailTouchedRef = useRef(false);
 
     const {
         control,
@@ -98,7 +100,13 @@ export default function InnForm() {
     useEffect(() => {
         async function loadInitialData() {
             try {
-                const rawSession = await SecureStore.getItemAsync("userSession");
+                const [rawSession, storedToken] = await Promise.all([
+                    SecureStore.getItemAsync("userSession"),
+                    SecureStore.getItemAsync("userToken"),
+                ]);
+
+                setHasToken(Boolean(storedToken));
+
                 if (rawSession) {
                     const session = JSON.parse(rawSession);
                     const currentUser = session?.user || session;
@@ -107,7 +115,7 @@ export default function InnForm() {
                     if (resolvedId) {
                         setUserId(Number(resolvedId));
                     }
-                    if (currentUser?.email) {
+                    if (currentUser?.email && !emailTouchedRef.current) {
                         setValue("email", String(currentUser.email));
                     }
                 }
@@ -217,8 +225,12 @@ export default function InnForm() {
     }, [selectedMunicipalityId, selectedStateId, setValue]);
 
     const onSubmit = async (values: InnFormValues) => {
-        if (!userId) {
-            Alert.alert("Sesión no encontrada", "Vuelve a iniciar sesión para registrar una posada");
+        const currentToken = await SecureStore.getItemAsync("userToken");
+        if (!userId || (!hasToken && !currentToken)) {
+            Alert.alert(
+                "Sesión no encontrada",
+                "Vuelve a iniciar sesión para registrar una posada"
+            );
             return;
         }
 
@@ -407,7 +419,10 @@ export default function InnForm() {
                         placeholder="Correo electrónico"
                         value={value}
                         onBlur={onBlur}
-                        onChangeText={onChange}
+                        onChangeText={(text) => {
+                            emailTouchedRef.current = true;
+                            onChange(text);
+                        }}
                         autoCapitalize="none"
                         keyboardType="email-address"
                     />

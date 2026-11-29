@@ -1,4 +1,4 @@
-// Resumen: Alterna en InnDetails entre bloquear (DELETE /inns/:id) y desbloquear (PATCH /inns/:id/unblock) según el estado block de la posada cuando el usuario es posadero propietario.
+// Resumen: Integra ReserveButton en InnDetails para enviar a la pantalla de reservación con assetType="inn" y los datos de la posada.
 import { DetailsStyles, stylesl } from "@/constants/global-styles";
 import { router, useLocalSearchParams } from "expo-router";
 import { Alert, Pressable, Text, TouchableOpacity, View } from "react-native";
@@ -8,6 +8,7 @@ import { useFavorites } from "@/context/favorites-context";
 import { useEffect, useState } from "react";
 import api from "@/services/axios";
 import { InnData } from "@/types/inn";
+import { ReserveButton } from "@/components/reserve-button";
 
 export default function InnDetails() {
   const { id } = useLocalSearchParams();
@@ -177,6 +178,13 @@ export default function InnDetails() {
       <Text>Email: {inn.email}</Text>
       <Text>Phone: {inn.phone}</Text>
       <Text>Status: {inn.status}</Text>
+
+      <ReserveButton
+        assetType="inn"
+        asset={inn}
+        label={isBlocked ? "Posada no disponible" : "Reservar posada"}
+        disabled={isBlocked}
+      />
 
       {canManageBlock && (
         <TouchableOpacity

@@ -1,4 +1,4 @@
-// Resumen: Alterna en RoomDetails entre bloquear (DELETE /rooms/:id) y desbloquear (PATCH /rooms/:id/unblock) según el estado block de la habitación cuando el usuario es posadero propietario.
+// Resumen: Integra ReserveButton desde @/components/reserve-button en RoomDetails con assetType="room" y los datos de la habitación.
 import { DetailsStyles, stylesl } from "@/constants/global-styles";
 import api from "@/services/axios";
 import { RoomData } from "@/types/room";
@@ -7,6 +7,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, Text, TouchableOpacity, View } from "react-native";
+import { ReserveButton } from "@/components/reserve-button";
 
 export default function RoomDetails() {
     const { id } = useLocalSearchParams();
@@ -83,6 +84,7 @@ export default function RoomDetails() {
     }, [roomId]);
 
     const isBlocked = Number((room as any)?.block) === 1;
+    const isUnavailable = isBlocked || Number((room as any)?.status) === 0;
     const roomOwnerId = (room as any)?.user_id;
     const canManageBlock =
         Boolean(room) &&
@@ -188,6 +190,13 @@ export default function RoomDetails() {
             <Text>Inn ID: {room.inn_id}</Text>
             <Text>Status: {room.status}</Text>
             <Text>Block: {room.block}</Text>
+
+            <ReserveButton
+                assetType="room"
+                asset={room}
+                label={isUnavailable ? "Habitación no disponible" : "Reservar habitación"}
+                disabled={isUnavailable}
+            />
 
             {canManageBlock && (
                 <TouchableOpacity

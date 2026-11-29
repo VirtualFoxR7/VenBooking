@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { FlatList } from "react-native-gesture-handler";
-import FilterChips from "@/components/filters";
+import FilterChips from "@/components/Filters";
 import InnElement from "@/components/inn/full";
 import RoomElement from "@/components/room/full";
 import VehicleElement from "@/components/vehicle/full";
