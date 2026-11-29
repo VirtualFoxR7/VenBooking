@@ -1,11 +1,12 @@
-// Resumen: Pantalla de detalles de vehículo estructurada con la interfaz VehicleData, consumiendo la API de vehículos y con variables locales en inglés.
-import { DetailsStyles } from "@/constants/global-styles";
-import { router, useLocalSearchParams } from "expo-router";
-import { Pressable, Text, View } from "react-native";
-import { Image } from "expo-image";
-import { useEffect, useState } from "react";
+// Resumen: Alterna en VehicleDetails entre bloquear (DELETE /vehicles/:id) y desbloquear (PATCH /vehicles/:id/unblock) según el estado block del vehículo cuando el usuario es posadero propietario.
+import { DetailsStyles, stylesl } from "@/constants/global-styles";
 import api from "@/services/axios";
 import { VehicleData } from "@/types/vehicle";
+import { Image } from "expo-image";
+import { router, useLocalSearchParams } from "expo-router";
+import * as SecureStore from "expo-secure-store";
+import { useEffect, useState } from "react";
+import { Alert, Pressable, Text, TouchableOpacity, View } from "react-native";
 
 export default function VehicleDetails() {
     const { id } = useLocalSearchParams();
@@ -13,6 +14,55 @@ export default function VehicleDetails() {
 
     const [vehicle, setVehicle] = useState<VehicleData | null>(null);
     const [isLoading, setIsLoading] = useState(true);
+    const [currentUserId, setCurrentUserId] = useState<number | null>(null);
+    const [isInnkeeper, setIsInnkeeper] = useState(false);
+    const [ownerInnIds, setOwnerInnIds] = useState<Set<number>>(new Set());
+    const [isUpdatingBlock, setIsUpdatingBlock] = useState(false);
+
+    useEffect(() => {
+        const loadSessionAndOwnerInns = async () => {
+            try {
+                const rawSession = await SecureStore.getItemAsync("userSession");
+                if (!rawSession) return;
+
+                const session = JSON.parse(rawSession);
+                const currentUser = session?.user || session;
+                const resolvedId = currentUser?.id ?? currentUser?.user_id ?? currentUser?.userId;
+                const role = String(currentUser?.role ?? currentUser?.type ?? session?.role ?? "").toLowerCase();
+
+                const hasInnkeeperRole =
+                    role === "innkeeper" ||
+                    role === "posadero" ||
+                    role === "owner" ||
+                    currentUser?.is_innkeeper === true;
+
+                setIsInnkeeper(hasInnkeeperRole);
+
+                if (resolvedId) {
+                    const numericUserId = Number(resolvedId);
+                    setCurrentUserId(numericUserId);
+
+                    const innsResponse = await api.get("/inns");
+                    const allInns: any[] = Array.isArray(innsResponse.data?.data)
+                        ? innsResponse.data.data
+                        : Array.isArray(innsResponse.data)
+                            ? innsResponse.data
+                            : [];
+
+                    const ownedIds = new Set<number>(
+                        allInns
+                            .filter((inn: any) => Number(inn.user_id) === numericUserId)
+                            .map((inn: any) => Number(inn.id))
+                    );
+                    setOwnerInnIds(ownedIds);
+                }
+            } catch (error) {
+                console.error("Error loading session or owner inns:", error);
+            }
+        };
+
+        loadSessionAndOwnerInns();
+    }, []);
 
     useEffect(() => {
         const fetchVehicleDetails = async () => {
@@ -31,6 +81,73 @@ export default function VehicleDetails() {
 
         fetchVehicleDetails();
     }, [vehicleId]);
+
+    const isBlocked = Number((vehicle as any)?.block) === 1;
+    const vehicleOwnerId = (vehicle as any)?.user_id;
+    const canManageBlock =
+        Boolean(vehicle) &&
+        isInnkeeper &&
+        currentUserId !== null &&
+        (vehicleOwnerId !== undefined
+            ? Number(vehicleOwnerId) === Number(currentUserId)
+            : ownerInnIds.has(Number(vehicle?.inn_id)));
+
+    const handleToggleBlockVehicle = async () => {
+        if (!vehicleId || !currentUserId || isUpdatingBlock) return;
+
+        const actionTitle = isBlocked ? "Desbloquear vehículo" : "Bloquear vehículo";
+        const actionMessage = isBlocked
+            ? "¿Deseas desbloquear este vehículo?"
+            : "¿Deseas bloquear este vehículo?";
+        const confirmLabel = isBlocked ? "Desbloquear" : "Bloquear";
+
+        Alert.alert(actionTitle, actionMessage, [
+            { text: "Cancelar", style: "cancel" },
+            {
+                text: confirmLabel,
+                style: isBlocked ? "default" : "destructive",
+                onPress: async () => {
+                    setIsUpdatingBlock(true);
+                    try {
+                        const response = isBlocked
+                            ? await api.patch(`/vehicles/${vehicleId}/unblock`, { user_id: currentUserId })
+                            : await api.delete(`/vehicles/${vehicleId}`, { data: { user_id: currentUserId } });
+
+                        if (response.data?.success) {
+                            setVehicle((prev) =>
+                                prev ? ({ ...prev, block: isBlocked ? 0 : 1 } as VehicleData) : prev
+                            );
+                            Alert.alert(
+                                "Listo",
+                                isBlocked
+                                    ? "El vehículo fue desbloqueado correctamente."
+                                    : "El vehículo fue bloqueado correctamente."
+                            );
+                        } else {
+                            Alert.alert(
+                                "Aviso",
+                                response.data?.message ||
+                                (isBlocked
+                                    ? "No se pudo desbloquear el vehículo."
+                                    : "No se pudo bloquear el vehículo.")
+                            );
+                        }
+                    } catch (error: any) {
+                        console.error("Error updating vehicle block status:", error);
+                        const message =
+                            error?.response?.data?.message ||
+                            error?.response?.data?.error ||
+                            (isBlocked
+                                ? "Ocurrió un error al desbloquear el vehículo."
+                                : "Ocurrió un error al bloquear el vehículo.");
+                        Alert.alert("Error", message);
+                    } finally {
+                        setIsUpdatingBlock(false);
+                    }
+                },
+            },
+        ]);
+    };
 
     if (isLoading) {
         return (
@@ -71,6 +188,31 @@ export default function VehicleDetails() {
             <Text>Capacity: {vehicle.capacity} passengers</Text>
             <Text>Inn ID: {vehicle.inn_id}</Text>
             <Text>Status: {vehicle.status}</Text>
+
+            {canManageBlock && (
+                <TouchableOpacity
+                    style={[
+                        stylesl.button,
+                        {
+                            backgroundColor: isBlocked ? "#15803d" : "#b91c1c",
+                            marginTop: 16,
+                        },
+                        isUpdatingBlock && { opacity: 0.7 },
+                    ]}
+                    onPress={handleToggleBlockVehicle}
+                    disabled={isUpdatingBlock}
+                >
+                    <Text style={stylesl.buttonText}>
+                        {isUpdatingBlock
+                            ? isBlocked
+                                ? "Desbloqueando..."
+                                : "Bloqueando..."
+                            : isBlocked
+                                ? "Desbloquear vehículo"
+                                : "Bloquear vehículo"}
+                    </Text>
+                </TouchableOpacity>
+            )}
         </View>
     );
 }

@@ -1,4 +1,4 @@
-// Resumen: Muestra los chips de filtro de ubicación solo cuando la categoría activa es "inn" (Posada) y oculta los filtros al cambiar a "room" o "vehicle".
+// Resumen: Filtra en cliente los registros con block === 1 en posadas, habitaciones y vehículos para mostrar únicamente elementos desbloqueados en la pestaña de búsqueda.
 import { useEffect, useMemo, useState } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { FlatList } from "react-native-gesture-handler";
@@ -61,8 +61,11 @@ export default function Tab() {
   };
 
   const filteredData = useMemo(() => {
+    const isUnblocked = (item: any) => Number(item?.block) !== 1;
+
     if (category === "inn") {
       return inns.filter((item: any) => {
+        if (!isUnblocked(item)) return false;
         const matchesState = filterState ? item.state === filterState : true;
         const matchesCity = filterCity ? item.municipality === filterCity : true;
         return matchesState && matchesCity;
@@ -70,10 +73,10 @@ export default function Tab() {
     }
 
     if (category === "room") {
-      return rooms;
+      return rooms.filter(isUnblocked);
     }
 
-    return vehicles;
+    return vehicles.filter(isUnblocked);
   }, [category, inns, rooms, vehicles, filterState, filterCity]);
 
   const renderFilters = () => {
