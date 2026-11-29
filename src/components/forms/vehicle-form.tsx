@@ -1,9 +1,10 @@
-// Resumen: Actualiza VehicleForm para administrar múltiples URLs de galería con useFieldArray y enviar images junto con image_url a POST /vehicles manteniendo la validación numérica de año, precio y capacidad.
+// Resumen: Configura el ScrollView de VehicleForm con flexGrow: 1, holgura inferior y ajuste de teclado, ajusta el contenedor del Picker y filtra las posadas por el user_id del posadero actual.
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Picker } from "@react-native-picker/picker";
 import { router } from "expo-router";
-import { Controller, useFieldArray, useForm } from "react-hook-form";
+import * as SecureStore from "expo-secure-store";
+import { Controller, useForm } from "react-hook-form";
 import {
     ActivityIndicator,
     Alert,
@@ -20,6 +21,7 @@ import api from "@/services/axios";
 interface InnOption {
     id: number;
     name: string;
+    user_id?: number | string;
 }
 
 interface VehicleFormProps {
@@ -27,14 +29,6 @@ interface VehicleFormProps {
 }
 
 const currentYear = new Date().getFullYear() + 1;
-
-const galleryItemSchema = z.object({
-    url: z
-        .string()
-        .trim()
-        .url("Ingresa una URL válida")
-        .or(z.literal("")),
-});
 
 const vehicleFormSchema = z.object({
     inn_id: z.number().int().positive("Selecciona una posada"),
@@ -53,7 +47,6 @@ const vehicleFormSchema = z.object({
         .trim()
         .url("Ingresa una URL válida")
         .or(z.literal("")),
-    galleryImages: z.array(galleryItemSchema),
     price: z.number().positive("El precio debe ser mayor que 0"),
     capacity: z.number().int().positive("La capacidad debe ser al menos 1"),
 });
@@ -80,54 +73,61 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
             registration_plate: "",
             description: "",
             image_url: "",
-            galleryImages: [],
             price: 0,
             capacity: 0,
         },
     });
 
-    const { fields, append, remove } = useFieldArray({
-        control,
-        name: "galleryImages",
-    });
-
     useEffect(() => {
-        async function loadInns() {
+        async function loadOwnerInns() {
             try {
+                const rawSession = await SecureStore.getItemAsync("userSession");
+                let currentUserId: number | null = null;
+
+                if (rawSession) {
+                    const session = JSON.parse(rawSession);
+                    const currentUser = session?.user || session;
+                    const resolvedId =
+                        currentUser?.id ?? currentUser?.user_id ?? currentUser?.userId;
+                    if (resolvedId) {
+                        currentUserId = Number(resolvedId);
+                    }
+                }
+
                 const response = await api.get("/inns");
                 const list: InnOption[] = Array.isArray(response.data?.data)
                     ? response.data.data
                     : Array.isArray(response.data)
                         ? response.data
                         : [];
-                setInns(list);
 
-                if (defaultInnId) {
+                const ownerInns = currentUserId
+                    ? list.filter((inn) => Number(inn.user_id) === currentUserId)
+                    : [];
+
+                setInns(ownerInns);
+
+                if (
+                    defaultInnId &&
+                    ownerInns.some((inn) => Number(inn.id) === Number(defaultInnId))
+                ) {
                     setValue("inn_id", Number(defaultInnId));
+                } else {
+                    setValue("inn_id", 0);
                 }
             } catch (error) {
-                console.error("Error al cargar posadas:", error);
+                console.error("Error al cargar posadas del posadero:", error);
                 Alert.alert("Error", "No se pudieron cargar las posadas");
             } finally {
                 setLoadingInns(false);
             }
         }
 
-        loadInns();
+        loadOwnerInns();
     }, [defaultInnId, setValue]);
 
     const onSubmit = async (values: VehicleFormValues) => {
         try {
-            const extraUrls = values.galleryImages
-                .map((item) => item.url.trim())
-                .filter(Boolean);
-
-            const combinedImages = Array.from(
-                new Set(
-                    [values.image_url.trim(), ...extraUrls].filter(Boolean)
-                )
-            );
-
             const payload = {
                 inn_id: values.inn_id,
                 type: values.type,
@@ -136,11 +136,10 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
                 year: values.year,
                 registration_plate: values.registration_plate,
                 description: values.description,
-                image_url: combinedImages[0] || null,
-                images: combinedImages,
+                image_url: values.image_url || null,
                 price: values.price,
                 capacity: values.capacity,
-                status: 0,
+                status: "available",
                 block: 0,
             };
 
@@ -164,26 +163,53 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
 
     if (loadingInns) {
         return (
-            <View style={stylesl.container}>
+            <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
                 <ActivityIndicator size="large" />
             </View>
         );
     }
 
     return (
-        <ScrollView contentContainerStyle={stylesl.container}>
+        <ScrollView
+            style={{ flex: 1, width: "100%" }}
+            contentContainerStyle={{
+                flexGrow: 1,
+                width: "100%",
+                justifyContent: "flex-start",
+                alignItems: "stretch",
+                paddingBottom: 140,
+            }}
+            nestedScrollEnabled={true}
+            automaticallyAdjustKeyboardInsets={true}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={true}
+        >
             <Text style={stylesl.title}>Nuevo Vehículo</Text>
 
             <Controller
                 control={control}
                 name="inn_id"
                 render={({ field: { onChange, value } }) => (
-                    <View style={[stylesl.input, errors.inn_id && stylesl.inputError]}>
+                    <View
+                        style={[
+                            stylesl.input,
+                            { height: "auto", paddingVertical: 0, justifyContent: "center" },
+                            errors.inn_id && stylesl.inputError,
+                        ]}
+                    >
                         <Picker
                             selectedValue={value}
+                            enabled={inns.length > 0}
                             onValueChange={(itemValue) => onChange(Number(itemValue))}
                         >
-                            <Picker.Item label="Selecciona una posada..." value={0} />
+                            <Picker.Item
+                                label={
+                                    inns.length > 0
+                                        ? "Selecciona una posada..."
+                                        : "No tienes posadas registradas"
+                                }
+                                value={0}
+                            />
                             {inns.map((inn) => (
                                 <Picker.Item key={inn.id} label={inn.name} value={inn.id} />
                             ))}
@@ -281,7 +307,11 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
                 name="description"
                 render={({ field: { onChange, onBlur, value } }) => (
                     <TextInput
-                        style={[stylesl.input, errors.description && stylesl.inputError]}
+                        style={[
+                            stylesl.input,
+                            { minHeight: 88, textAlignVertical: "top" },
+                            errors.description && stylesl.inputError,
+                        ]}
                         placeholder="Descripción"
                         value={value}
                         onBlur={onBlur}
@@ -298,7 +328,7 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
                 render={({ field: { onChange, onBlur, value } }) => (
                     <TextInput
                         style={[stylesl.input, errors.image_url && stylesl.inputError]}
-                        placeholder="URL de imagen principal"
+                        placeholder="URL de imagen"
                         value={value}
                         onBlur={onBlur}
                         onChangeText={onChange}
@@ -308,47 +338,6 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
                 )}
             />
             {errors.image_url && <Text style={stylesl.errorText}>{errors.image_url.message}</Text>}
-
-            {fields.map((field, index) => (
-                <View key={field.id}>
-                    <Controller
-                        control={control}
-                        name={`galleryImages.${index}.url`}
-                        render={({ field: { onChange, onBlur, value } }) => (
-                            <TextInput
-                                style={[
-                                    stylesl.input,
-                                    errors.galleryImages?.[index]?.url && stylesl.inputError,
-                                ]}
-                                placeholder={`URL de galería ${index + 2}`}
-                                value={value}
-                                onBlur={onBlur}
-                                onChangeText={onChange}
-                                autoCapitalize="none"
-                                keyboardType="url"
-                            />
-                        )}
-                    />
-                    {errors.galleryImages?.[index]?.url && (
-                        <Text style={stylesl.errorText}>
-                            {errors.galleryImages[index]?.url?.message}
-                        </Text>
-                    )}
-                    <TouchableOpacity
-                        style={stylesl.button}
-                        onPress={() => remove(index)}
-                    >
-                        <Text style={stylesl.buttonText}>Quitar foto</Text>
-                    </TouchableOpacity>
-                </View>
-            ))}
-
-            <TouchableOpacity
-                style={stylesl.button}
-                onPress={() => append({ url: "" })}
-            >
-                <Text style={stylesl.buttonText}>Agregar foto a la galería</Text>
-            </TouchableOpacity>
 
             <Controller
                 control={control}
@@ -391,7 +380,7 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
             {errors.capacity && <Text style={stylesl.errorText}>{errors.capacity.message}</Text>}
 
             <TouchableOpacity
-                style={[stylesl.button, isSubmitting && { opacity: 0.7 }]}
+                style={[stylesl.button, { marginTop: 12 }, isSubmitting && { opacity: 0.7 }]}
                 onPress={handleSubmit(onSubmit)}
                 disabled={isSubmitting}
             >

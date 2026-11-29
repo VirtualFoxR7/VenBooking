@@ -1,9 +1,8 @@
-// Resumen: Pantalla principal type.tsx refactorizada para usar estilos importados desde global-styles.ts (stylesl y PressableStyles) sin declarar StyleSheet.create internos.
+// Resumen: Mantiene TypeScreen con KeyboardAvoidingView y contenedor flexible para que el formulario interno ocupe el espacio restante y desplace su contenido.
 import { useState } from "react";
 import {
     KeyboardAvoidingView,
     Platform,
-    ScrollView,
     Text,
     TouchableOpacity,
     View,
@@ -39,18 +38,28 @@ export default function TypeScreen() {
 
     return (
         <KeyboardAvoidingView
-            style={{ flex: 1 }}
+            style={{ flex: 1, width: "100%" }}
             behavior={Platform.OS === "ios" ? "padding" : "height"}
-            keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
+            keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 24}
         >
-            <ScrollView
-                contentContainerStyle={[stylesl.container, { flexGrow: 1, paddingBottom: 32 }]}
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={false}
+            <View
+                style={{
+                    flex: 1,
+                    width: "100%",
+                    paddingHorizontal: 16,
+                    paddingTop: 16,
+                }}
             >
                 <Text style={stylesl.title}>Seleccionar Tipo de Entrada</Text>
 
-                <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 20 }}>
+                <View
+                    style={{
+                        flexDirection: "row",
+                        justifyContent: "space-between",
+                        width: "100%",
+                        marginBottom: 16,
+                    }}
+                >
                     {ENTRY_OPTIONS.map((option) => {
                         const isSelected = selectedType === option.key;
                         return (
@@ -71,8 +80,8 @@ export default function TypeScreen() {
                     })}
                 </View>
 
-                <View style={{ width: "100%" }}>{renderForm()}</View>
-            </ScrollView>
+                <View style={{ flex: 1, width: "100%" }}>{renderForm()}</View>
+            </View>
         </KeyboardAvoidingView>
     );
 }

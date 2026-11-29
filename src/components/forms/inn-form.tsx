@@ -1,4 +1,4 @@
-// Resumen: Actualiza InnForm para gestionar múltiples URLs de galería en el formulario con useFieldArray y enviar images junto con image_url a POST /inns.
+// Resumen: Habilita y filtra en cascada los selectores de municipio (por state_id) y parroquia (por state_id y municipality_id) en InnForm para que sean seleccionables en cuanto existan coincidencias.
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Picker } from "@react-native-picker/picker";
@@ -31,8 +31,10 @@ const galleryItemSchema = z.object({
     url: z
         .string()
         .trim()
-        .url("Ingresa una URL válida")
-        .or(z.literal("")),
+        .refine(
+            (val) => val === "" || z.string().url().safeParse(val).success,
+            "Ingresa una URL válida"
+        ),
 });
 
 const innFormSchema = z.object({
@@ -41,8 +43,10 @@ const innFormSchema = z.object({
     image_url: z
         .string()
         .trim()
-        .url("Ingresa una URL válida")
-        .or(z.literal("")),
+        .refine(
+            (val) => val === "" || z.string().url().safeParse(val).success,
+            "Ingresa una URL válida"
+        ),
     galleryImages: z.array(galleryItemSchema),
     phone: z.string().trim().min(7, "Ingresa un teléfono válido"),
     email: z.string().trim().email("Ingresa un correo electrónico válido"),
@@ -98,8 +102,10 @@ export default function InnForm() {
                 if (rawSession) {
                     const session = JSON.parse(rawSession);
                     const currentUser = session?.user || session;
-                    if (currentUser?.id) {
-                        setUserId(Number(currentUser.id));
+                    const resolvedId =
+                        currentUser?.id ?? currentUser?.user_id ?? currentUser?.userId;
+                    if (resolvedId) {
+                        setUserId(Number(resolvedId));
                     }
                     if (currentUser?.email) {
                         setValue("email", String(currentUser.email));
@@ -137,13 +143,21 @@ export default function InnForm() {
         async function fetchMunicipalities() {
             setLoadingMunicipalities(true);
             try {
-                const response = await api.get(`/municipalities?state_id=${selectedStateId}`);
-                const list: LocationItem[] = Array.isArray(response.data?.data)
+                const response = await api.get("/municipalities", {
+                    params: { state_id: selectedStateId },
+                });
+                const rawList: LocationItem[] = Array.isArray(response.data?.data)
                     ? response.data.data
                     : Array.isArray(response.data)
                         ? response.data
                         : [];
-                setMunicipalities(list);
+
+                const filtered = rawList.filter((item) =>
+                    item.state_id !== undefined
+                        ? Number(item.state_id) === Number(selectedStateId)
+                        : true
+                );
+                setMunicipalities(filtered);
             } catch (error) {
                 console.error("Error al cargar municipios:", error);
                 setMunicipalities([]);
@@ -166,13 +180,31 @@ export default function InnForm() {
         async function fetchParishes() {
             setLoadingParishes(true);
             try {
-                const response = await api.get(`/parishes?municipality_id=${selectedMunicipalityId}`);
-                const list: LocationItem[] = Array.isArray(response.data?.data)
+                const response = await api.get("/parishes", {
+                    params: {
+                        state_id: selectedStateId || undefined,
+                        municipality_id: selectedMunicipalityId,
+                    },
+                });
+                const rawList: LocationItem[] = Array.isArray(response.data?.data)
                     ? response.data.data
                     : Array.isArray(response.data)
                         ? response.data
                         : [];
-                setParishes(list);
+
+                const filtered = rawList.filter((item) => {
+                    const matchesMunicipality =
+                        item.municipality_id !== undefined
+                            ? Number(item.municipality_id) === Number(selectedMunicipalityId)
+                            : true;
+                    const matchesState =
+                        item.state_id !== undefined && selectedStateId
+                            ? Number(item.state_id) === Number(selectedStateId)
+                            : true;
+                    return matchesMunicipality && matchesState;
+                });
+
+                setParishes(filtered);
             } catch (error) {
                 console.error("Error al cargar parroquias:", error);
                 setParishes([]);
@@ -182,7 +214,7 @@ export default function InnForm() {
         }
 
         fetchParishes();
-    }, [selectedMunicipalityId, setValue]);
+    }, [selectedMunicipalityId, selectedStateId, setValue]);
 
     const onSubmit = async (values: InnFormValues) => {
         if (!userId) {
@@ -196,9 +228,7 @@ export default function InnForm() {
                 .filter(Boolean);
 
             const combinedImages = Array.from(
-                new Set(
-                    [values.image_url.trim(), ...extraUrls].filter(Boolean)
-                )
+                new Set([values.image_url.trim(), ...extraUrls].filter(Boolean))
             );
 
             const payload = {
@@ -236,14 +266,27 @@ export default function InnForm() {
 
     if (loadingStates) {
         return (
-            <View style={stylesl.container}>
+            <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
                 <ActivityIndicator size="large" />
             </View>
         );
     }
 
     return (
-        <ScrollView contentContainerStyle={stylesl.container}>
+        <ScrollView
+            style={{ flex: 1, width: "100%" }}
+            contentContainerStyle={{
+                flexGrow: 1,
+                width: "100%",
+                justifyContent: "flex-start",
+                alignItems: "stretch",
+                paddingBottom: 140,
+            }}
+            nestedScrollEnabled={true}
+            automaticallyAdjustKeyboardInsets={true}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={true}
+        >
             <Text style={stylesl.title}>Nueva Posada</Text>
 
             <Controller
@@ -266,7 +309,11 @@ export default function InnForm() {
                 name="description"
                 render={({ field: { onChange, onBlur, value } }) => (
                     <TextInput
-                        style={[stylesl.input, errors.description && stylesl.inputError]}
+                        style={[
+                            stylesl.input,
+                            { minHeight: 88, textAlignVertical: "top" },
+                            errors.description && stylesl.inputError,
+                        ]}
                         placeholder="Descripción"
                         value={value}
                         onBlur={onBlur}
@@ -295,7 +342,7 @@ export default function InnForm() {
             {errors.image_url && <Text style={stylesl.errorText}>{errors.image_url.message}</Text>}
 
             {fields.map((field, index) => (
-                <View key={field.id}>
+                <View key={field.id} style={{ width: "100%", marginBottom: 8 }}>
                     <Controller
                         control={control}
                         name={`galleryImages.${index}.url`}
@@ -372,7 +419,13 @@ export default function InnForm() {
                 control={control}
                 name="state_id"
                 render={({ field: { onChange, value } }) => (
-                    <View style={[stylesl.input, errors.state_id && stylesl.inputError]}>
+                    <View
+                        style={[
+                            stylesl.input,
+                            { height: "auto", paddingVertical: 0, justifyContent: "center" },
+                            errors.state_id && stylesl.inputError,
+                        ]}
+                    >
                         <Picker
                             selectedValue={value}
                             onValueChange={(itemValue) => onChange(Number(itemValue))}
@@ -391,17 +444,27 @@ export default function InnForm() {
                 control={control}
                 name="municipality_id"
                 render={({ field: { onChange, value } }) => (
-                    <View style={[stylesl.input, errors.municipality_id && stylesl.inputError]}>
+                    <View
+                        style={[
+                            stylesl.input,
+                            { height: "auto", paddingVertical: 0, justifyContent: "center" },
+                            errors.municipality_id && stylesl.inputError,
+                        ]}
+                    >
                         <Picker
                             selectedValue={value}
-                            enabled={!loadingMunicipalities && municipalities.length > 0}
+                            enabled={Boolean(selectedStateId) && !loadingMunicipalities}
                             onValueChange={(itemValue) => onChange(Number(itemValue))}
                         >
                             <Picker.Item
                                 label={
-                                    loadingMunicipalities
-                                        ? "Cargando municipios..."
-                                        : "Selecciona un municipio..."
+                                    !selectedStateId
+                                        ? "Primero selecciona un estado..."
+                                        : loadingMunicipalities
+                                            ? "Cargando municipios..."
+                                            : municipalities.length > 0
+                                                ? "Selecciona un municipio..."
+                                                : "Sin municipios para este estado"
                                 }
                                 value={0}
                             />
@@ -424,15 +487,31 @@ export default function InnForm() {
                 control={control}
                 name="parish_id"
                 render={({ field: { onChange, value } }) => (
-                    <View style={[stylesl.input, errors.parish_id && stylesl.inputError]}>
+                    <View
+                        style={[
+                            stylesl.input,
+                            { height: "auto", paddingVertical: 0, justifyContent: "center" },
+                            errors.parish_id && stylesl.inputError,
+                        ]}
+                    >
                         <Picker
                             selectedValue={value}
-                            enabled={!loadingParishes && parishes.length > 0}
+                            enabled={
+                                Boolean(selectedStateId) &&
+                                Boolean(selectedMunicipalityId) &&
+                                !loadingParishes
+                            }
                             onValueChange={(itemValue) => onChange(Number(itemValue))}
                         >
                             <Picker.Item
                                 label={
-                                    loadingParishes ? "Cargando parroquias..." : "Selecciona una parroquia..."
+                                    !selectedMunicipalityId
+                                        ? "Primero selecciona un municipio..."
+                                        : loadingParishes
+                                            ? "Cargando parroquias..."
+                                            : parishes.length > 0
+                                                ? "Selecciona una parroquia..."
+                                                : "Sin parroquias para este municipio"
                                 }
                                 value={0}
                             />
@@ -446,7 +525,7 @@ export default function InnForm() {
             {errors.parish_id && <Text style={stylesl.errorText}>{errors.parish_id.message}</Text>}
 
             <TouchableOpacity
-                style={[stylesl.button, isSubmitting && { opacity: 0.7 }]}
+                style={[stylesl.button, { marginTop: 12 }, isSubmitting && { opacity: 0.7 }]}
                 onPress={handleSubmit(onSubmit)}
                 disabled={isSubmitting}
             >

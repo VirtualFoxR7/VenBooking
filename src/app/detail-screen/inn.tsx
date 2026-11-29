@@ -1,8 +1,9 @@
-// Resumen: Pantalla de detalles actualizada con las variables locales traducidas al inglés y adaptada para usar el tipo global InnData.
-import { DetailsStyles } from "@/constants/global-styles";
+// Resumen: Alterna en InnDetails entre bloquear (DELETE /inns/:id) y desbloquear (PATCH /inns/:id/unblock) según el estado block de la posada cuando el usuario es posadero propietario.
+import { DetailsStyles, stylesl } from "@/constants/global-styles";
 import { router, useLocalSearchParams } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { Alert, Pressable, Text, TouchableOpacity, View } from "react-native";
 import { Image } from "expo-image";
+import * as SecureStore from "expo-secure-store";
 import { useFavorites } from "@/context/favorites-context";
 import { useEffect, useState } from "react";
 import api from "@/services/axios";
@@ -14,9 +15,42 @@ export default function InnDetails() {
 
   const [inn, setInn] = useState<InnData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [currentUserId, setCurrentUserId] = useState<number | null>(null);
+  const [isInnkeeper, setIsInnkeeper] = useState(false);
+  const [isUpdatingBlock, setIsUpdatingBlock] = useState(false);
 
   const { isFavorite, toggleFavorite } = useFavorites();
   const liked = innId ? isFavorite(innId) : false;
+
+  useEffect(() => {
+    const loadSession = async () => {
+      try {
+        const rawSession = await SecureStore.getItemAsync("userSession");
+        if (!rawSession) return;
+
+        const session = JSON.parse(rawSession);
+        const currentUser = session?.user || session;
+        const resolvedId = currentUser?.id ?? currentUser?.user_id ?? currentUser?.userId;
+        const role = String(currentUser?.role ?? currentUser?.type ?? session?.role ?? "").toLowerCase();
+
+        if (resolvedId) {
+          setCurrentUserId(Number(resolvedId));
+        }
+
+        const hasInnkeeperRole =
+          role === "innkeeper" ||
+          role === "posadero" ||
+          role === "owner" ||
+          currentUser?.is_innkeeper === true;
+
+        setIsInnkeeper(hasInnkeeperRole);
+      } catch (error) {
+        console.error("Error reading userSession:", error);
+      }
+    };
+
+    loadSession();
+  }, []);
 
   useEffect(() => {
     const fetchInnDetails = async () => {
@@ -35,6 +69,71 @@ export default function InnDetails() {
 
     fetchInnDetails();
   }, [innId]);
+
+  const isBlocked = Number((inn as any)?.block) === 1;
+
+  const canManageBlock =
+    Boolean(inn) &&
+    isInnkeeper &&
+    currentUserId !== null &&
+    Number((inn as any)?.user_id) === Number(currentUserId);
+
+  const handleToggleBlockInn = async () => {
+    if (!innId || !currentUserId || isUpdatingBlock) return;
+
+    const actionTitle = isBlocked ? "Desbloquear posada" : "Bloquear posada";
+    const actionMessage = isBlocked
+      ? "Se reactivará esta posada junto con sus habitaciones y vehículos asociados. ¿Deseas continuar?"
+      : "Se bloqueará esta posada junto con sus habitaciones y vehículos asociados. ¿Deseas continuar?";
+    const confirmLabel = isBlocked ? "Desbloquear" : "Bloquear";
+
+    Alert.alert(actionTitle, actionMessage, [
+      { text: "Cancelar", style: "cancel" },
+      {
+        text: confirmLabel,
+        style: isBlocked ? "default" : "destructive",
+        onPress: async () => {
+          setIsUpdatingBlock(true);
+          try {
+            const response = isBlocked
+              ? await api.patch(`/inns/${innId}/unblock`, { user_id: currentUserId })
+              : await api.delete(`/inns/${innId}`, { data: { user_id: currentUserId } });
+
+            if (response.data?.success) {
+              setInn((prev) =>
+                prev ? ({ ...prev, block: isBlocked ? 0 : 1 } as InnData) : prev
+              );
+              Alert.alert(
+                "Listo",
+                isBlocked
+                  ? "La posada fue desbloqueada correctamente."
+                  : "La posada fue bloqueada correctamente."
+              );
+            } else {
+              Alert.alert(
+                "Aviso",
+                response.data?.message ||
+                (isBlocked
+                  ? "No se pudo desbloquear la posada."
+                  : "No se pudo bloquear la posada.")
+              );
+            }
+          } catch (error: any) {
+            console.error("Error updating inn block status:", error);
+            const message =
+              error?.response?.data?.message ||
+              error?.response?.data?.error ||
+              (isBlocked
+                ? "Ocurrió un error al desbloquear la posada."
+                : "Ocurrió un error al bloquear la posada.");
+            Alert.alert("Error", message);
+          } finally {
+            setIsUpdatingBlock(false);
+          }
+        },
+      },
+    ]);
+  };
 
   if (isLoading) {
     return (
@@ -78,6 +177,31 @@ export default function InnDetails() {
       <Text>Email: {inn.email}</Text>
       <Text>Phone: {inn.phone}</Text>
       <Text>Status: {inn.status}</Text>
+
+      {canManageBlock && (
+        <TouchableOpacity
+          style={[
+            stylesl.button,
+            {
+              backgroundColor: isBlocked ? "#15803d" : "#b91c1c",
+              marginTop: 16,
+            },
+            isUpdatingBlock && { opacity: 0.7 },
+          ]}
+          onPress={handleToggleBlockInn}
+          disabled={isUpdatingBlock}
+        >
+          <Text style={stylesl.buttonText}>
+            {isUpdatingBlock
+              ? isBlocked
+                ? "Desbloqueando..."
+                : "Bloqueando..."
+              : isBlocked
+                ? "Desbloquear posada"
+                : "Bloquear posada"}
+          </Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 }
