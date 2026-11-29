@@ -1,4 +1,4 @@
-// Resumen: Alterna en VehicleDetails entre bloquear (DELETE /vehicles/:id) y desbloquear (PATCH /vehicles/:id/unblock) según el estado block del vehículo cuando el usuario es posadero propietario.
+// Resumen: Integra ReserveButton desde @/components/reserve-button en VehicleDetails con assetType="vehicle" y los datos del vehículo.
 import { DetailsStyles, stylesl } from "@/constants/global-styles";
 import api from "@/services/axios";
 import { VehicleData } from "@/types/vehicle";
@@ -7,6 +7,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, Text, TouchableOpacity, View } from "react-native";
+import { ReserveButton } from "@/components/reserve-button";
 
 export default function VehicleDetails() {
     const { id } = useLocalSearchParams();
@@ -83,6 +84,14 @@ export default function VehicleDetails() {
     }, [vehicleId]);
 
     const isBlocked = Number((vehicle as any)?.block) === 1;
+    const normalizedStatus = String(vehicle?.status ?? "").trim().toLowerCase();
+    const isUnavailable =
+        isBlocked ||
+        normalizedStatus === "unavailable" ||
+        normalizedStatus === "rented" ||
+        normalizedStatus === "reserved" ||
+        normalizedStatus === "blocked" ||
+        normalizedStatus === "0";
     const vehicleOwnerId = (vehicle as any)?.user_id;
     const canManageBlock =
         Boolean(vehicle) &&
@@ -188,6 +197,13 @@ export default function VehicleDetails() {
             <Text>Capacity: {vehicle.capacity} passengers</Text>
             <Text>Inn ID: {vehicle.inn_id}</Text>
             <Text>Status: {vehicle.status}</Text>
+
+            <ReserveButton
+                assetType="vehicle"
+                asset={vehicle}
+                label={isUnavailable ? "Vehículo no disponible" : "Reservar vehículo"}
+                disabled={isUnavailable}
+            />
 
             {canManageBlock && (
                 <TouchableOpacity

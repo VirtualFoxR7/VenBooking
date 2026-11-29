@@ -1,4 +1,4 @@
-// Resumen: Filtra las posadas disponibles en RoomForm según el user_id del posadero autenticado en userSession dentro de SecureStore.
+// Resumen: Verifica sesión y token en RoomForm, mejora el manejo de decimales en price y envía el registro de habitación vía api.
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Picker } from "@react-native-picker/picker";
@@ -60,6 +60,8 @@ type RoomFormValues = z.infer<typeof roomFormSchema>;
 export default function RoomForm({ defaultInnId }: RoomFormProps) {
     const [inns, setInns] = useState<InnOption[]>([]);
     const [loadingInns, setLoadingInns] = useState(true);
+    const [hasSession, setHasSession] = useState(false);
+    const [priceText, setPriceText] = useState("");
 
     const {
         control,
@@ -88,9 +90,12 @@ export default function RoomForm({ defaultInnId }: RoomFormProps) {
     useEffect(() => {
         async function loadOwnerInns() {
             try {
-                const rawSession = await SecureStore.getItemAsync("userSession");
-                let currentUserId: number | null = null;
+                const [rawSession, storedToken] = await Promise.all([
+                    SecureStore.getItemAsync("userSession"),
+                    SecureStore.getItemAsync("userToken"),
+                ]);
 
+                let currentUserId: number | null = null;
                 if (rawSession) {
                     const session = JSON.parse(rawSession);
                     const currentUser = session?.user || session;
@@ -100,6 +105,8 @@ export default function RoomForm({ defaultInnId }: RoomFormProps) {
                         currentUserId = Number(resolvedId);
                     }
                 }
+
+                setHasSession(Boolean(currentUserId && storedToken));
 
                 const response = await api.get("/inns");
                 const list: InnOption[] = Array.isArray(response.data?.data)
@@ -134,6 +141,15 @@ export default function RoomForm({ defaultInnId }: RoomFormProps) {
     }, [defaultInnId, setValue]);
 
     const onSubmit = async (values: RoomFormValues) => {
+        const currentToken = await SecureStore.getItemAsync("userToken");
+        if (!hasSession && !currentToken) {
+            Alert.alert(
+                "Sesión no encontrada",
+                "Inicia sesión nuevamente para registrar una habitación"
+            );
+            return;
+        }
+
         try {
             const extraUrls = values.galleryImages
                 .map((item) => item.url.trim())
@@ -344,18 +360,32 @@ export default function RoomForm({ defaultInnId }: RoomFormProps) {
             <Controller
                 control={control}
                 name="price"
-                render={({ field: { onChange, onBlur, value } }) => (
+                render={({ field: { onChange, onBlur } }) => (
                     <TextInput
                         style={[stylesl.input, errors.price && stylesl.inputError]}
                         placeholder="Precio por noche"
-                        value={value > 0 ? String(value) : ""}
-                        onBlur={onBlur}
+                        value={priceText}
+                        onBlur={() => {
+                            const parsed = parseFloat(priceText);
+                            if (Number.isNaN(parsed)) {
+                                setPriceText("");
+                                onChange(0);
+                            } else {
+                                setPriceText(String(parsed));
+                                onChange(parsed);
+                            }
+                            onBlur();
+                        }}
                         onChangeText={(text) => {
                             const cleaned = text.replace(/[^0-9.]/g, "");
-                            const parsed = parseFloat(cleaned);
+                            const parts = cleaned.split(".");
+                            const normalized =
+                                parts.length > 2 ? `${parts[0]}.${parts.slice(1).join("")}` : cleaned;
+                            setPriceText(normalized);
+                            const parsed = parseFloat(normalized);
                             onChange(Number.isNaN(parsed) ? 0 : parsed);
                         }}
-                        keyboardType="numeric"
+                        keyboardType="decimal-pad"
                     />
                 )}
             />

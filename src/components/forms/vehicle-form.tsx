@@ -1,4 +1,4 @@
-// Resumen: Configura el ScrollView de VehicleForm con flexGrow: 1, holgura inferior y ajuste de teclado, ajusta el contenedor del Picker y filtra las posadas por el user_id del posadero actual.
+// Resumen: Verifica sesión y token en VehicleForm, mejora la edición decimal de price y normaliza la placa al enviar POST /vehicles.
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Picker } from "@react-native-picker/picker";
@@ -56,6 +56,8 @@ type VehicleFormValues = z.infer<typeof vehicleFormSchema>;
 export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
     const [inns, setInns] = useState<InnOption[]>([]);
     const [loadingInns, setLoadingInns] = useState(true);
+    const [hasSession, setHasSession] = useState(false);
+    const [priceText, setPriceText] = useState("");
 
     const {
         control,
@@ -81,9 +83,12 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
     useEffect(() => {
         async function loadOwnerInns() {
             try {
-                const rawSession = await SecureStore.getItemAsync("userSession");
-                let currentUserId: number | null = null;
+                const [rawSession, storedToken] = await Promise.all([
+                    SecureStore.getItemAsync("userSession"),
+                    SecureStore.getItemAsync("userToken"),
+                ]);
 
+                let currentUserId: number | null = null;
                 if (rawSession) {
                     const session = JSON.parse(rawSession);
                     const currentUser = session?.user || session;
@@ -93,6 +98,8 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
                         currentUserId = Number(resolvedId);
                     }
                 }
+
+                setHasSession(Boolean(currentUserId && storedToken));
 
                 const response = await api.get("/inns");
                 const list: InnOption[] = Array.isArray(response.data?.data)
@@ -127,6 +134,15 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
     }, [defaultInnId, setValue]);
 
     const onSubmit = async (values: VehicleFormValues) => {
+        const currentToken = await SecureStore.getItemAsync("userToken");
+        if (!hasSession && !currentToken) {
+            Alert.alert(
+                "Sesión no encontrada",
+                "Inicia sesión nuevamente para registrar un vehículo"
+            );
+            return;
+        }
+
         try {
             const payload = {
                 inn_id: values.inn_id,
@@ -134,7 +150,7 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
                 brand: values.brand,
                 model: values.model,
                 year: values.year,
-                registration_plate: values.registration_plate,
+                registration_plate: values.registration_plate.trim().toUpperCase(),
                 description: values.description,
                 image_url: values.image_url || null,
                 price: values.price,
@@ -342,18 +358,32 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
             <Controller
                 control={control}
                 name="price"
-                render={({ field: { onChange, onBlur, value } }) => (
+                render={({ field: { onChange, onBlur } }) => (
                     <TextInput
                         style={[stylesl.input, errors.price && stylesl.inputError]}
                         placeholder="Precio por día"
-                        value={value > 0 ? String(value) : ""}
-                        onBlur={onBlur}
+                        value={priceText}
+                        onBlur={() => {
+                            const parsed = parseFloat(priceText);
+                            if (Number.isNaN(parsed)) {
+                                setPriceText("");
+                                onChange(0);
+                            } else {
+                                setPriceText(String(parsed));
+                                onChange(parsed);
+                            }
+                            onBlur();
+                        }}
                         onChangeText={(text) => {
                             const cleaned = text.replace(/[^0-9.]/g, "");
-                            const parsed = parseFloat(cleaned);
+                            const parts = cleaned.split(".");
+                            const normalized =
+                                parts.length > 2 ? `${parts[0]}.${parts.slice(1).join("")}` : cleaned;
+                            setPriceText(normalized);
+                            const parsed = parseFloat(normalized);
                             onChange(Number.isNaN(parsed) ? 0 : parsed);
                         }}
-                        keyboardType="numeric"
+                        keyboardType="decimal-pad"
                     />
                 )}
             />

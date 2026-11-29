@@ -1,4 +1,4 @@
-// Resumen: Agrega un botón condicional en Profile para usuarios con rol "posadero" que navega hacia la ruta /user-elements.
+// Resumen: Añade en Profile un botón para navegar a /user-reservations y consultar las reservaciones del usuario actual, conservando los accesos de posadero.
 import { ProfileStyle } from "@/constants/global-styles";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -78,8 +78,32 @@ const Profile = () => {
           )}
         </View>
 
+        <Pressable
+          style={ProfileStyle.pressable}
+          onPress={() => router.push("/user-reservations")}
+        >
+          <Text style={ProfileStyle.GeneralText}>Mis Reservaciones</Text>
+        </Pressable>
+
         {userData?.profile_type === "posadero" && (
           <>
+            <Pressable
+              style={({ pressed }) => [
+                ProfileStyle.pressable,
+                {
+                  backgroundColor: "#b45309",
+                  borderWidth: 1,
+                  borderColor: "#fbbf24",
+                  transform: [{ scale: pressed ? 0.98 : 1 }],
+                },
+              ]}
+              onPress={() => router.push("/innkeeper-reservations")}
+            >
+              <Text style={[ProfileStyle.GeneralText, { fontWeight: "700", color: "#fffbeb" }]}>
+                Revisiones Pendientes
+              </Text>
+            </Pressable>
+
             <Pressable
               style={ProfileStyle.pressable}
               onPress={() => router.push("/adding-form")}
