@@ -1,11 +1,10 @@
-// Resumen: Configura la instancia de Axios con baseURL configurable, inyección automática del JWT desde SecureStore y limpieza de sesión ante respuestas 401.
 import axios from "axios";
 import * as SecureStore from "expo-secure-store";
 import { router } from "expo-router";
 
 const api = axios.create({
   baseURL: process.env.EXPO_PUBLIC_API_URL || "http://127.0.0.1:3000/api",
-  timeout: 10000,
+  timeout: 25000,
   headers: {
     "Content-Type": "application/json",
   },
