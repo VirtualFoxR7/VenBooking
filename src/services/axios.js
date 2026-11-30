@@ -1,9 +1,10 @@
+// Resumen: Configura la instancia de Axios hacia https://venbackend.onrender.com/api con timeout de 25s e interceptores de JWT.
 import axios from "axios";
 import * as SecureStore from "expo-secure-store";
 import { router } from "expo-router";
 
 const api = axios.create({
-  baseURL: process.env.EXPO_PUBLIC_API_URL || "http://127.0.0.1:3000/api",
+  baseURL: "https://venbackend.onrender.com/api",
   timeout: 25000,
   headers: {
     "Content-Type": "application/json",
