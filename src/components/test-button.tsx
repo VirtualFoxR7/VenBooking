@@ -2,6 +2,7 @@ import React from 'react';
 import { TouchableOpacity, Text, StyleSheet } from 'react-native';
 import api from '../services/axios';
 import {styles} from '../constants/global-styles';
+import {} from '../constants/global-styles';    
 
 export default function TestButton() {
     const probarConexion = async () => {

@@ -62,3 +62,62 @@ export const Spacing = {
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;
+
+import { Dimensions } from 'react-native';
+
+const { width, height } = Dimensions.get('window');
+
+export const COLORS = {
+  // Identidad VenBooking
+  primary: '#E05A47',        // Terracota vibrante (CTAs y acentos)
+  primaryLight: '#FCEAE7',   // Fondo suave para etiquetas
+  secondary: '#1B4332',      // Verde bosque (Precios, confianza)
+  accent: '#F4A261',         // Ámbar (Estrellas de rating)
+
+  // Superficies
+  background: '#F8F9FA',     // Fondo general
+  surface: '#FFFFFF',        // Tarjetas y modales
+  surfaceMuted: '#F1F3F5',   // Filtros inactivos
+
+  // Textos
+  textPrimary: '#1A1D1E',
+  textSecondary: '#687076',
+  textMuted: '#9BA1A6',
+  textInverse: '#FFFFFF',
+
+  // Estados de Reserva
+  success: '#2D6A4F',
+  successBg: '#E8F5E9',
+  warning: '#9A6700',
+  warningBg: '#FFF8E1',
+  error: '#D62828',
+  errorBg: '#FFEBEE',
+
+  border: '#E6E8EB',
+};
+
+export const FONTS = {
+  regular: 'PlusJakartaSans_400Regular',
+  medium: 'PlusJakartaSans_500Medium',
+  semiBold: 'PlusJakartaSans_600SemiBold',
+  bold: 'PlusJakartaSans_700Bold',
+  extraBold: 'PlusJakartaSans_800ExtraBold',
+};
+
+export const SPACING = {
+  xs: 4,
+  sm: 8,
+  md: 16,
+  lg: 24,
+  xl: 32,
+};
+
+export const RADIUS = {
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  full: 9999,
+};
+
+export const SIZES = { width, height };
