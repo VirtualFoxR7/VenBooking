@@ -1,4 +1,3 @@
-// Resumen: Agrega la exportación AdminStyles al final de global-styles.ts usando Colors y las constantes de Values sin declarar estilos aislados en la pantalla.
 import { StyleSheet } from "react-native";
 import { Colors } from "./colors";
 
@@ -15,7 +14,7 @@ const Values = {
 
   TitleSize: 30,
 
-  borderWith: 2
+  borderWith: 2,
 };
 
 export const GlobalStyles = StyleSheet.create({
@@ -25,32 +24,96 @@ export const GlobalStyles = StyleSheet.create({
   },
 });
 
-export const Images = StyleSheet.create({
-  InnMinimal: {
-    height: 100,
-    width: 200,
-    borderRadius: Values.Radius,
-    padding: Values.Padding,
+export const InventoryStyles = StyleSheet.create({
+  fullContainer: {
+    flexDirection: "row",
+    backgroundColor: Colors.backgroundElement,
+    flexGrow: 100,
     margin: Values.Margin,
+    padding: Values.Padding,
+    borderRadius: Values.DoubleMargin + Values.HalfPadding,
+    maxHeight: 250,
+    maxWidth: "100%",
   },
-});
+  fullContainerPressed: {
+    backgroundColor: Colors.backgroundSelected,
+    transform: [{ scale: 1 }],
+  },
+  fullImage: {
+    width: 100,
+    height: 100,
+    position: "relative",
+    margin: Values.HalfMargin / 2,
+    padding: 0,
+    borderRadius: Values.DoublePadding,
+  },
+  fullMainTextView: {
+    marginLeft: Values.Margin,
+    maxWidth: 200,
+    maxHeight: 100,
+    padding: 0,
+  },
+  fullTitleText: {
+    fontSize: 25,
+    fontWeight: "bold",
+    color: Colors.primary,
+  },
+  fullInfoView: {
+    flexGrow: 100,
+    paddingLeft: Values.Margin + Values.HalfPadding,
+    paddingTop: 0,
+  },
+  fullDescriptionText: {
+    display: "flex",
+  },
 
-export const InnStyles = StyleSheet.create({
-  MinimalContainer: {
+  minimalContainer: {
+    flexDirection: "column",
+    backgroundColor: Colors.backgroundElement,
+    flexGrow: 0,
+    margin: Values.Margin,
+    padding: 0,
+    borderRadius: Values.Radius,
+    maxHeight: 220,
+    maxWidth: 220,
+  },
+  minimalContainerPressed: {
+    backgroundColor: Colors.backgroundSelected,
+    transform: [{ scale: 0.98 }],
+  },
+  minimalImage: {
+    width: 200,
+    height: 100,
+    position: "relative",
+    margin: Values.Margin,
+    padding: Values.Padding,
+    borderRadius: Values.Radius,
+  },
+  minimalMainTextView: {
+    marginLeft: 0,
+    maxWidth: 220,
+    maxHeight: 120,
     padding: Values.Padding,
   },
-
-  MinimalTitle: {
+  minimalTitleText: {
     fontSize: Values.TitleSize,
     fontWeight: "bold",
     color: Colors.primary,
   },
+  minimalInfoView: {
+    flexGrow: 0,
+    paddingLeft: 0,
+    paddingTop: Values.HalfMargin,
+  },
+  minimalDescriptionText: {
+    display: "none",
+  },
 });
 
 export const PressableStyles = StyleSheet.create({
-    notPressed: {
-        maxWidth: 220,
-        width: 220,
+  notPressed: {
+    maxWidth: 220,
+    width: 220,
     backgroundColor: Colors.backgroundElement,
     margin: Values.Margin,
     borderRadius: Values.Radius,
@@ -58,18 +121,16 @@ export const PressableStyles = StyleSheet.create({
   pressed: {
     backgroundColor: Colors.backgroundSelected,
     transform: [{ scale: 0.98 }],
-    },
-  
-    FilterChipsS: {
-        backgroundColor: Colors.secondary,
-        margin: Values.HalfMargin,
-        padding: Values.HalfPadding,
-        borderRadius: Values.Radius,
-    },
-    
-    FilterChipsUnS: {
-        
-    }
+  },
+
+  FilterChipsS: {
+    backgroundColor: Colors.secondary,
+    margin: Values.HalfMargin,
+    padding: Values.HalfPadding,
+    borderRadius: Values.Radius,
+  },
+
+  FilterChipsUnS: {},
 });
 
 export const DetailsStyles = StyleSheet.create({
@@ -149,18 +210,18 @@ export const ProfileStyle = StyleSheet.create({
 });
 
 export const styles = StyleSheet.create({
-    boton: {
-        backgroundColor: '#10b981',
-        padding: 12,
-        borderRadius: 8,
-        alignItems: 'center',
-        marginVertical: 8,
-    },
-    texto: {
-        color: '#ffffff',
-        fontWeight: 'bold',
-        fontSize: 16,
-    },
+  boton: {
+    backgroundColor: "#10b981",
+    padding: 12,
+    borderRadius: 8,
+    alignItems: "center",
+    marginVertical: 8,
+  },
+  texto: {
+    color: "#ffffff",
+    fontWeight: "bold",
+    fontSize: 16,
+  },
 });
 
 export const styless = StyleSheet.create({
