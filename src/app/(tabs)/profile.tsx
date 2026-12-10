@@ -1,4 +1,4 @@
-// Resumen: Añade en Profile un botón para navegar a /user-reservations y consultar las reservaciones del usuario actual, conservando los accesos de posadero.
+// Resumen: Actualiza Profile para habilitar la navegación hacia Administración en el rol administrador y normalizar la comprobación de roles conservando estilos y opciones actuales.
 import { ProfileStyle } from "@/constants/global-styles";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -53,6 +53,14 @@ const Profile = () => {
     .filter(Boolean)
     .join(" ") || "Usuario";
 
+  const normalizedRole = String(userData?.profile_type ?? "")
+    .trim()
+    .toLowerCase();
+
+  const isAdmin = normalizedRole === "administrador";
+  const canAccessInnkeeperOptions =
+    normalizedRole === "posadero" || isAdmin;
+
   return (
     <View style={ProfileStyle.global}>
       <Image
@@ -85,7 +93,7 @@ const Profile = () => {
           <Text style={ProfileStyle.GeneralText}>Mis Reservaciones</Text>
         </Pressable>
 
-        {userData?.profile_type === "posadero" && (
+        {canAccessInnkeeperOptions && (
           <>
             <Pressable
               style={({ pressed }) => [
@@ -118,6 +126,15 @@ const Profile = () => {
               <Text style={ProfileStyle.GeneralText}>Mis Elementos</Text>
             </Pressable>
           </>
+        )}
+
+        {isAdmin && (
+          <Pressable
+            style={ProfileStyle.pressable}
+            onPress={() => router.push("/administration")}
+          >
+            <Text style={ProfileStyle.GeneralText}>Panel de Administración</Text>
+          </Pressable>
         )}
 
         <Pressable style={ProfileStyle.pressable} onPress={handleLogout}>

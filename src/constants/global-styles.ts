@@ -1,6 +1,6 @@
+// Resumen: Agrega la exportación AdminStyles al final de global-styles.ts usando Colors y las constantes de Values sin declarar estilos aislados en la pantalla.
 import { StyleSheet } from "react-native";
 import { Colors } from "./colors";
-
 
 const Values = {
   Radius: 10,
@@ -262,5 +262,116 @@ export const Styletx = StyleSheet.create({
     backgroundColor: Colors.background,
     color: Colors.text,
     marginTop: 35,
+  },
+});
+
+export const AdminStyles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.background,
+    paddingHorizontal: Values.Padding,
+    paddingTop: Values.DoublePadding,
+  },
+  headerTitle: {
+    fontSize: Values.TitleSize,
+    fontWeight: "bold",
+    color: Colors.primary,
+    marginBottom: Values.HalfMargin,
+  },
+  subtitle: {
+    color: Colors.textSecondary,
+    marginBottom: Values.Margin,
+  },
+  subpanelRow: {
+    flexDirection: "row",
+    gap: Values.HalfMargin,
+    marginBottom: Values.Margin,
+  },
+  filterRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: Values.HalfMargin,
+    marginBottom: Values.Margin,
+  },
+  card: {
+    backgroundColor: Colors.backgroundElement,
+    borderRadius: Values.Radius,
+    padding: Values.Padding,
+    marginBottom: Values.Margin,
+    borderWidth: Values.borderWith,
+    borderColor: Colors.backgroundSelected,
+  },
+  cardSelected: {
+    backgroundColor: Colors.backgroundSelected,
+    borderRadius: Values.Radius,
+    padding: Values.Padding,
+    marginBottom: Values.Margin,
+    borderWidth: Values.borderWith,
+    borderColor: Colors.primary,
+  },
+  cardTitle: {
+    fontWeight: "bold",
+    color: Colors.text,
+    marginBottom: Values.HalfMargin,
+  },
+  cardMeta: {
+    color: Colors.textSecondary,
+    marginBottom: Values.HalfMargin,
+  },
+  badgeRow: {
+    flexDirection: "row",
+    gap: Values.HalfMargin,
+    marginTop: Values.HalfMargin,
+    marginBottom: Values.HalfMargin,
+  },
+  badge: {
+    backgroundColor: Colors.neutral,
+    color: Colors.text,
+    fontWeight: "bold",
+    paddingHorizontal: Values.HalfPadding,
+    paddingVertical: Values.HalfPadding,
+    borderRadius: Values.Radius,
+  },
+  badgeBlocked: {
+    backgroundColor: Colors.tertiary,
+    color: Colors.text,
+    fontWeight: "bold",
+    paddingHorizontal: Values.HalfPadding,
+    paddingVertical: Values.HalfPadding,
+    borderRadius: Values.Radius,
+  },
+  actionRow: {
+    flexDirection: "row",
+    gap: Values.HalfMargin,
+    marginTop: Values.HalfMargin,
+  },
+  primaryAction: {
+    backgroundColor: Colors.primary,
+    paddingHorizontal: Values.Padding,
+    paddingVertical: Values.HalfPadding,
+    borderRadius: Values.Radius,
+  },
+  secondaryAction: {
+    backgroundColor: Colors.secondary,
+    paddingHorizontal: Values.Padding,
+    paddingVertical: Values.HalfPadding,
+    borderRadius: Values.Radius,
+  },
+  dangerAction: {
+    backgroundColor: Colors.tertiary,
+    paddingHorizontal: Values.Padding,
+    paddingVertical: Values.HalfPadding,
+    borderRadius: Values.Radius,
+  },
+  actionText: {
+    color: Colors.neutral,
+    fontWeight: "bold",
+  },
+  actionTextDark: {
+    color: Colors.text,
+    fontWeight: "bold",
+  },
+  scrollContent: {
+    paddingBottom: Values.DoublePadding * 5,
   },
 });
