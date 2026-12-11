@@ -1,4 +1,4 @@
-// Resumen: Integra ReserveButton desde @/components/reserve-button en VehicleDetails con assetType="vehicle" y los datos del vehículo.
+// Resumen: Corrige el bloqueo en VehicleDetails usando PATCH /vehicles/:id/block, tipa block en el estado local y muestra Block junto a Status.
 import { DetailsStyles, stylesl } from "@/constants/global-styles";
 import api from "@/services/axios";
 import { VehicleData } from "@/types/vehicle";
@@ -9,11 +9,22 @@ import { useEffect, useState } from "react";
 import { Alert, Pressable, Text, TouchableOpacity, View } from "react-native";
 import { ReserveButton } from "@/components/reserve-button";
 
+type VehicleDetailRecord = VehicleData & {
+    block?: number | string | boolean | null;
+    user_id?: number | string;
+};
+
+const normalizeBlockFlag = (value: unknown): number => {
+    if (typeof value === "boolean") return value ? 1 : 0;
+    const parsed = Number(value);
+    return parsed === 1 ? 1 : 0;
+};
+
 export default function VehicleDetails() {
     const { id } = useLocalSearchParams();
     const vehicleId = Array.isArray(id) ? id[0] : id;
 
-    const [vehicle, setVehicle] = useState<VehicleData | null>(null);
+    const [vehicle, setVehicle] = useState<VehicleDetailRecord | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [currentUserId, setCurrentUserId] = useState<number | null>(null);
     const [isInnkeeper, setIsInnkeeper] = useState(false);
@@ -83,7 +94,8 @@ export default function VehicleDetails() {
         fetchVehicleDetails();
     }, [vehicleId]);
 
-    const isBlocked = Number((vehicle as any)?.block) === 1;
+    const blockValue = normalizeBlockFlag(vehicle?.block);
+    const isBlocked = blockValue === 1;
     const normalizedStatus = String(vehicle?.status ?? "").trim().toLowerCase();
     const isUnavailable =
         isBlocked ||
@@ -92,7 +104,7 @@ export default function VehicleDetails() {
         normalizedStatus === "reserved" ||
         normalizedStatus === "blocked" ||
         normalizedStatus === "0";
-    const vehicleOwnerId = (vehicle as any)?.user_id;
+    const vehicleOwnerId = vehicle?.user_id;
     const canManageBlock =
         Boolean(vehicle) &&
         isInnkeeper &&
@@ -118,13 +130,14 @@ export default function VehicleDetails() {
                 onPress: async () => {
                     setIsUpdatingBlock(true);
                     try {
+                        const nextBlockValue = isBlocked ? 0 : 1;
                         const response = isBlocked
                             ? await api.patch(`/vehicles/${vehicleId}/unblock`, { user_id: currentUserId })
-                            : await api.delete(`/vehicles/${vehicleId}`, { data: { user_id: currentUserId } });
+                            : await api.patch(`/vehicles/${vehicleId}/block`, { user_id: currentUserId });
 
                         if (response.data?.success) {
                             setVehicle((prev) =>
-                                prev ? ({ ...prev, block: isBlocked ? 0 : 1 } as VehicleData) : prev
+                                prev ? { ...prev, block: nextBlockValue } : prev
                             );
                             Alert.alert(
                                 "Listo",
@@ -197,6 +210,7 @@ export default function VehicleDetails() {
             <Text>Capacity: {vehicle.capacity} passengers</Text>
             <Text>Inn ID: {vehicle.inn_id}</Text>
             <Text>Status: {vehicle.status}</Text>
+            <Text>Block: {blockValue}</Text>
 
             <ReserveButton
                 assetType="vehicle"

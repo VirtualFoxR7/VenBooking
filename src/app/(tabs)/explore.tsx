@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { FlatList } from "react-native-gesture-handler";
-import FilterChips from "@/components/Filters";
+import FilterChips from "@/components/filters";
 import { InnElement, RoomElement, VehicleElement } from "@/components/resources";
 import { PressableStyles, stylesl } from "@/constants/global-styles";
 import api from "@/services/axios";
