@@ -1,5 +1,5 @@
-// Resumen: Formulario de registro con validación Zod, verificación en /users/check-email, selección de rol y envío a /users/signup.
-import { useEffect, useState } from "react";
+// Resumen: Define explícitamente ProfileType y RegisterFormValues y valida el rol permitido en refine para evitar comparaciones sin superposición con "administrador".
+import { useEffect, useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { stylesl } from "@/constants/global-styles";
 import { Controller, useForm } from "react-hook-form";
@@ -18,44 +18,77 @@ import api from "@/services/axios";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const signUpSchema = z
-  .object({
-    first_name: z.string().min(2, "El nombre es obligatorio"),
-    last_name: z.string().min(2, "El apellido es obligatorio"),
-    email: z.string().email("Correo electrónico no válido"),
-    password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
-    confirm_password: z.string().min(6, "Debes confirmar la contraseña"),
-    profile_type: z.enum(["turista", "posadero"], {
-      message: "Selecciona un tipo de usuario válido",
-    }),
-  })
-  .refine((data) => data.password === data.confirm_password, {
-    message: "Las contraseñas no coinciden",
-    path: ["confirm_password"],
-  });
+type ProfileType = "turista" | "posadero" | "administrador";
+
+type RegisterFormValues = {
+  first_name: string;
+  last_name: string;
+  email: string;
+  password: string;
+  confirm_password: string;
+  profile_type: ProfileType;
+};
+
+const buildSignUpSchema = (allowAdminRole: boolean) =>
+  z
+    .object({
+      first_name: z.string().min(2, "El nombre es obligatorio"),
+      last_name: z.string().min(2, "El apellido es obligatorio"),
+      email: z.string().email("Correo electrónico no válido"),
+      password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
+      confirm_password: z.string().min(6, "Debes confirmar la contraseña"),
+      profile_type: z.enum(["turista", "posadero", "administrador"], {
+        message: "Selecciona un tipo de usuario válido",
+      }),
+    })
+    .refine(
+      (data) => allowAdminRole || data.profile_type !== "administrador",
+      {
+        message: "Selecciona un tipo de usuario válido",
+        path: ["profile_type"],
+      }
+    )
+    .refine((data) => data.password === data.confirm_password, {
+      message: "Las contraseñas no coinciden",
+      path: ["confirm_password"],
+    });
 
 interface RegisterProps {
   onSuccess: () => void;
-  onSwitchToLogin: () => void;
+  onSwitchToLogin?: () => void;
+  isAdminMode?: boolean;
+  skipEmailVerification?: boolean;
 }
 
 export default function Register({
   onSuccess,
   onSwitchToLogin,
+  isAdminMode = false,
+  skipEmailVerification = false,
 }: RegisterProps) {
+  const bypassEmailChecks = isAdminMode || skipEmailVerification;
+
   const [emailStatus, setEmailStatus] = useState<
     "idle" | "checking" | "available" | "taken" | "invalid"
   >("idle");
   const [emailFeedback, setEmailFeedback] = useState("");
 
+  const schema = useMemo(() => buildSignUpSchema(isAdminMode), [isAdminMode]);
+
   const {
     control,
     handleSubmit,
     watch,
+    reset,
     formState: { errors, isSubmitting },
-  } = useForm({
-    resolver: zodResolver(signUpSchema),
+  } = useForm<RegisterFormValues>({
+    resolver: zodResolver(schema),
     defaultValues: {
+      first_name: "",
+      last_name: "",
+      email: "",
+      password: "",
+      confirm_password: "",
       profile_type: "turista",
     },
   });
@@ -63,6 +96,12 @@ export default function Register({
   const watchedEmail = watch("email");
 
   useEffect(() => {
+    if (bypassEmailChecks) {
+      setEmailStatus("idle");
+      setEmailFeedback("");
+      return;
+    }
+
     const trimmed = (watchedEmail || "").trim();
 
     if (!trimmed) {
@@ -97,10 +136,10 @@ export default function Register({
     }, 500);
 
     return () => clearTimeout(timer);
-  }, [watchedEmail]);
+  }, [watchedEmail, bypassEmailChecks]);
 
-  const onSubmit = async (data: any) => {
-    if (emailStatus === "taken") {
+  const onSubmit = async (data: RegisterFormValues) => {
+    if (!bypassEmailChecks && emailStatus === "taken") {
       Alert.alert(
         "Correo no disponible",
         "El correo ya está en uso, prueba con otro."
@@ -108,33 +147,46 @@ export default function Register({
       return;
     }
 
+    const endpoint = isAdminMode ? "/admin/users" : "/users/signup";
+
     try {
-      const response = await api.post("/users/signup", {
-        first_name: data.first_name,
-        last_name: data.last_name,
-        email: data.email,
+      const response = await api.post(endpoint, {
+        first_name: data.first_name.trim(),
+        last_name: data.last_name.trim(),
+        email: data.email.trim(),
         password: data.password,
         confirm_password: data.confirm_password,
         profile_type: data.profile_type,
       });
 
       if (response.data.success) {
-        Alert.alert("Éxito", "Usuario registrado correctamente", [
-          { text: "OK", onPress: onSuccess },
-        ]);
+        reset();
+        Alert.alert(
+          "Éxito",
+          isAdminMode
+            ? "Usuario creado correctamente por administración"
+            : "Usuario registrado correctamente",
+          [{ text: "OK", onPress: onSuccess }]
+        );
       } else {
         Alert.alert(
           "Error",
-          response.data.message || "No se pudo completar el registro"
+          response.data.message ||
+            response.data.error ||
+            "No se pudo completar el registro"
         );
       }
     } catch (error: any) {
       console.error("Error during sign up:", error);
       const errorMessage =
-        error.response?.data?.message || "Error al conectar con el servidor";
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        "Error al conectar con el servidor";
       Alert.alert("Error", errorMessage);
     }
   };
+
+  const isEmailBlocked = !bypassEmailChecks && emailStatus === "taken";
 
   const feedbackColor =
     emailStatus === "available"
@@ -157,7 +209,9 @@ export default function Register({
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Text style={stylesl.title}>Crear Cuenta</Text>
+        <Text style={stylesl.title}>
+          {isAdminMode ? "Registrar Usuario" : "Crear Cuenta"}
+        </Text>
 
         <Controller
           control={control}
@@ -200,7 +254,7 @@ export default function Register({
             <TextInput
               style={[
                 stylesl.input,
-                (errors.email || emailStatus === "taken") && stylesl.inputError,
+                (errors.email || isEmailBlocked) && stylesl.inputError,
               ]}
               placeholder="Correo electrónico"
               onBlur={onBlur}
@@ -214,7 +268,7 @@ export default function Register({
         {errors.email && (
           <Text style={stylesl.errorText}>{errors.email.message}</Text>
         )}
-        {!errors.email && Boolean(emailFeedback) && (
+        {!bypassEmailChecks && !errors.email && Boolean(emailFeedback) && (
           <Text style={{ color: feedbackColor, fontSize: 12, marginBottom: 8 }}>
             {emailFeedback}
           </Text>
@@ -278,7 +332,7 @@ export default function Register({
                   stylesl.button,
                   {
                     flex: 1,
-                    marginRight: 6,
+                    marginRight: 4,
                     backgroundColor: value === "turista" ? "#007AFF" : "#ccc",
                   },
                 ]}
@@ -292,7 +346,8 @@ export default function Register({
                   stylesl.button,
                   {
                     flex: 1,
-                    marginLeft: 6,
+                    marginHorizontal: isAdminMode ? 4 : 0,
+                    marginLeft: isAdminMode ? 4 : 6,
                     backgroundColor: value === "posadero" ? "#007AFF" : "#ccc",
                   },
                 ]}
@@ -300,6 +355,23 @@ export default function Register({
               >
                 <Text style={stylesl.buttonText}>Posadero</Text>
               </TouchableOpacity>
+
+              {isAdminMode && (
+                <TouchableOpacity
+                  style={[
+                    stylesl.button,
+                    {
+                      flex: 1,
+                      marginLeft: 4,
+                      backgroundColor:
+                        value === "administrador" ? "#007AFF" : "#ccc",
+                    },
+                  ]}
+                  onPress={() => onChange("administrador")}
+                >
+                  <Text style={stylesl.buttonText}>Admin</Text>
+                </TouchableOpacity>
+              )}
             </View>
           )}
         />
@@ -310,24 +382,26 @@ export default function Register({
         <TouchableOpacity
           style={[
             stylesl.button,
-            (isSubmitting || emailStatus === "taken") && { opacity: 0.7 },
+            (isSubmitting || isEmailBlocked) && { opacity: 0.7 },
           ]}
           onPress={handleSubmit(onSubmit)}
-          disabled={isSubmitting || emailStatus === "taken"}
+          disabled={isSubmitting || isEmailBlocked}
         >
           <Text style={stylesl.buttonText}>
             {isSubmitting ? "Registrando..." : "Registrarse"}
           </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={stylesl.recoveryButton}
-          onPress={onSwitchToLogin}
-        >
-          <Text style={stylesl.recoveryButtonText}>
-            ¿Ya tienes una cuenta? Inicia sesión
-          </Text>
-        </TouchableOpacity>
+        {!isAdminMode && onSwitchToLogin && (
+          <TouchableOpacity
+            style={stylesl.recoveryButton}
+            onPress={onSwitchToLogin}
+          >
+            <Text style={stylesl.recoveryButtonText}>
+              ¿Ya tienes una cuenta? Inicia sesión
+            </Text>
+          </TouchableOpacity>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );

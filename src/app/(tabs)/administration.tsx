@@ -1,3 +1,4 @@
+// Resumen: Añade estado y botón para mostrar Register en modo administrador dentro de Administración, y refresca usuarios y auditoría tras crear un usuario.
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
@@ -6,6 +7,7 @@ import { AdminStyles, PressableStyles } from "@/constants/global-styles";
 import ReservationsSection, { type ReservationStatusFilter } from "@/components/admin/reservations-section";
 import UsersSection from "@/components/admin/users-section";
 import AuditSection from "@/components/admin/audit-section";
+import Register from "@/components/forms/auth/register";
 import { type ResourceTypeFilter, useAdminQueries } from "@/hooks/use-admin-queries";
 import { useAdminMutations } from "@/hooks/use-admin-mutations";
 
@@ -20,6 +22,7 @@ const SECTIONS: { key: SectionTab; label: string; clearUser?: boolean }[] = [
 export default function AdministrationScreen() {
   const [activeSection, setActiveSection] = useState<SectionTab>("reservations");
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [showCreateUserForm, setShowCreateUserForm] = useState(false);
 
   const [reservations, setReservations] = useState<any[]>([]);
   const [statusFilter, setStatusFilter] = useState<ReservationStatusFilter>("ALL");
@@ -95,6 +98,12 @@ export default function AdministrationScreen() {
     else setUserResources([]);
   }, [selectedUser, resourceTypeFilter, loadUserResources]);
 
+  const handleUserCreated = useCallback(async () => {
+    setShowCreateUserForm(false);
+    setFeedback("Usuario registrado y auditoría actualizada.");
+    await Promise.all([loadUsers(roleFilter), loadAuditLogs()]);
+  }, [loadUsers, roleFilter, loadAuditLogs]);
+
   const visibleMessage = feedback || queryError;
 
   return (
@@ -110,6 +119,7 @@ export default function AdministrationScreen() {
             key={sec.key}
             onPress={() => {
               if (sec.clearUser) setSelectedUser(null);
+              if (sec.key !== "users") setShowCreateUserForm(false);
               setActiveSection(sec.key);
             }}
             style={activeSection === sec.key ? PressableStyles.FilterChipsS : AdminStyles.secondaryAction}
@@ -118,6 +128,22 @@ export default function AdministrationScreen() {
           </Pressable>
         ))}
       </View>
+
+      {activeSection === "users" && (
+        <View style={AdminStyles.subpanelRow}>
+          <Pressable
+            onPress={() => {
+              setSelectedUser(null);
+              setShowCreateUserForm((prev) => !prev);
+            }}
+            style={showCreateUserForm ? PressableStyles.FilterChipsS : AdminStyles.secondaryAction}
+          >
+            <Text style={AdminStyles.actionTextDark}>
+              {showCreateUserForm ? "Volver a usuarios" : "Registrar usuario"}
+            </Text>
+          </Pressable>
+        </View>
+      )}
 
       {visibleMessage && <Text style={AdminStyles.cardMeta}>{visibleMessage}</Text>}
       {(loading || submitting) && <ActivityIndicator size="small" color={Colors.primary} />}
@@ -134,7 +160,15 @@ export default function AdministrationScreen() {
           />
         )}
 
-        {activeSection === "users" && (
+        {activeSection === "users" && showCreateUserForm && (
+          <Register
+            isAdminMode
+            skipEmailVerification
+            onSuccess={handleUserCreated}
+          />
+        )}
+
+        {activeSection === "users" && !showCreateUserForm && (
           <UsersSection
             users={users}
             roleFilter={roleFilter}
