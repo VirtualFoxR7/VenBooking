@@ -1,4 +1,3 @@
-// Resumen: Layout de pestañas nativas que lee "userSession" desde SecureStore y habilita el Trigger de administration solo si el perfil corresponde a un administrador.
 import { useEffect, useState } from "react";
 import * as SecureStore from "expo-secure-store";
 import { Colors } from "@/constants/theme";
@@ -7,11 +6,7 @@ import { Styletx } from "@/constants/global-styles";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
-const ADMIN_ROLE_VALUES = new Set([
-  "admin",
-  "administrator",
-  "administrador",
-]);
+const ADMIN_ROLE_VALUES = new Set(["administrador"]);
 
 const checkIsAdminProfile = (rawSession: string | null): boolean => {
   if (!rawSession) return false;

@@ -1,22 +1,19 @@
-import { Colors } from "@/constants/theme";
-import { styless } from "@/constants/global-styles";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { router } from "expo-router";
-import * as SecureStore from "expo-secure-store";
+// Resumen: Formulario de cambio de contraseña con validación Zod y actualización local de userData en SecureStore.
 import { useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { styless } from "@/constants/global-styles";
+import * as SecureStore from "expo-secure-store";
 import { Controller, useForm } from "react-hook-form";
 import {
-    ActivityIndicator,
-    Alert,
-   // StyleSsheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import * as z from "zod";
 
-// 1. Esquema de validación estricto con Zod
 const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, "Debes ingresar tu contraseña actual"),
@@ -27,13 +24,20 @@ const changePasswordSchema = z
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
     message: "Las contraseñas no coinciden",
-    path: ["confirmPassword"], // El error se pintará en el input de confirmar
+    path: ["confirmPassword"],
   });
 
-export default function ChangePasswordScreen() {
+interface PasswordChangeProps {
+  onSuccess: () => void;
+  onCancel: () => void;
+}
+
+export default function PasswordChange({
+  onSuccess,
+  onCancel,
+}: PasswordChangeProps) {
   const [loading, setLoading] = useState(false);
 
-  // 2. Inicializar el formulario
   const {
     control,
     handleSubmit,
@@ -43,36 +47,29 @@ export default function ChangePasswordScreen() {
     resolver: zodResolver(changePasswordSchema),
   });
 
-  // 3. Lógica del cambio local
   const onSubmit = async (data: any) => {
     setLoading(true);
     try {
-      // Leer el usuario actual de la "caja fuerte"
       const storedData = await SecureStore.getItemAsync("userData");
 
       if (storedData) {
         const user = JSON.parse(storedData);
 
-        // Validar si la contraseña actual que ingresó es correcta
         if (data.currentPassword !== user.password) {
           Alert.alert("Error", "La contraseña actual no es correcta.");
           setLoading(false);
           return;
         }
 
-        // Si es correcta, actualizamos la contraseña en el objeto
         user.password = data.newPassword;
-
-        // Guardamos el JSON actualizado de vuelta en el SecureStore
         await SecureStore.setItemAsync("userData", JSON.stringify(user));
 
         Alert.alert("Éxito", "Contraseña actualizada correctamente.", [
           {
             text: "OK",
             onPress: () => {
-              // Limpiamos el formulario y regresamos a la pantalla anterior
               reset();
-              router.back();
+              onSuccess();
             },
           },
         ]);
@@ -91,13 +88,15 @@ export default function ChangePasswordScreen() {
     <View style={styless.container}>
       <Text style={styless.title}>Cambiar Contraseña</Text>
 
-      {/* Input Contraseña Actual */}
       <Controller
         control={control}
         name="currentPassword"
         render={({ field: { onChange, onBlur, value } }) => (
           <TextInput
-            style={[styless.input, errors.currentPassword && styless.inputError]}
+            style={[
+              styless.input,
+              errors.currentPassword && styless.inputError,
+            ]}
             placeholder="Contraseña actual"
             onBlur={onBlur}
             onChangeText={onChange}
@@ -110,7 +109,6 @@ export default function ChangePasswordScreen() {
         <Text style={styless.errorText}>{errors.currentPassword.message}</Text>
       )}
 
-      {/* Input Nueva Contraseña */}
       <Controller
         control={control}
         name="newPassword"
@@ -129,26 +127,27 @@ export default function ChangePasswordScreen() {
         <Text style={styless.errorText}>{errors.newPassword.message}</Text>
       )}
 
-      {/* Input Confirmar Contraseña */}
       <Controller
         control={control}
         name="confirmPassword"
         render={({ field: { onChange, onBlur, value } }) => (
-          <TextInput
-            style={[styless.input, errors.confirmPassword && styless.inputError]}
-            placeholder="Confirmar nueva contraseña"
-            onBlur={onBlur}
-            onChangeText={onChange}
-            value={value}
-            secureTextEntry
-          />
+            <TextInput
+              style={[
+                styless.input,
+                errors.confirmPassword && styless.inputError,
+              ]}
+              placeholder="Confirmar nueva contraseña"
+              onBlur={onBlur}
+              onChangeText={onChange}
+              value={value}
+              secureTextEntry
+            />
         )}
       />
       {errors.confirmPassword && (
         <Text style={styless.errorText}>{errors.confirmPassword.message}</Text>
       )}
 
-      {/* Botón de guardar */}
       <TouchableOpacity
         style={[styless.button, loading && styless.buttonDisabled]}
         onPress={handleSubmit(onSubmit)}
@@ -161,15 +160,9 @@ export default function ChangePasswordScreen() {
         )}
       </TouchableOpacity>
 
-      {/* Botón Cancelar / Volver */}
-      <TouchableOpacity
-        style={styless.cancelButton}
-        onPress={() => router.back()}
-      >
+      <TouchableOpacity style={styless.cancelButton} onPress={onCancel}>
         <Text style={styless.cancelButtonText}>Cancelar</Text>
       </TouchableOpacity>
     </View>
   );
 }
-
-

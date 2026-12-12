@@ -8,21 +8,6 @@ export default function RootLayout() {
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
-    async function setupInitialData() {
-      const existingUser = await SecureStore.getItemAsync('userData');
-      
-      if (!existingUser) {
-        const demoUser = {
-          email: "admin@app.com",
-          password: "123456"
-        };
-        await SecureStore.setItemAsync('userData', JSON.stringify(demoUser));
-      }
-    }
-    setupInitialData();
-  }, []);
-
-  useEffect(() => {
     async function checkAuth() {
       try {
         const token = await SecureStore.getItemAsync("userToken");
@@ -30,7 +15,7 @@ export default function RootLayout() {
         if (token) {
           router.replace("/(tabs)/home");
         } else {
-          router.replace("/login");
+          router.replace("/auth-screen");
         }
       } catch (e) {
         console.error("Error al verificar autenticación", e);
@@ -52,7 +37,7 @@ export default function RootLayout() {
   return (
     <FavoritesProvider>
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="login" />
+        <Stack.Screen name="auth-screen" />
         <Stack.Screen name="(tabs)" />
       </Stack>
     </FavoritesProvider>
