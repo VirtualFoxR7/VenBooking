@@ -1,18 +1,24 @@
-import FilterChips from "@/components/Filters";
-import InnElementMinimal from "@/components/inn-minimal";
-import { FONTS, RADIUS, SPACING } from "@/constants/theme";
-import api from "@/services/axios";
-import { stylesE } from "@/constants/global-styles";
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
-  StyleSheet,
   Text,
   TextInput,
+  TouchableOpacity,
   View,
 } from "react-native";
 import { FlatList } from "react-native-gesture-handler";
+import FilterChips from "@/components/filters";
+import { InnElement, RoomElement, VehicleElement } from "@/components/resources";
+import { PressableStyles, stylesE, stylesl } from "@/constants/global-styles";
+import api from "@/services/axios";
+import type { InnData } from "@/types/inn";
+import type { RoomData } from "@/types/room";
+import type { VehicleData } from "@/types/vehicle";
+
+type SearchCategory = "inn" | "room" | "vehicle";
+type ResourceListItem = InnData | RoomData | VehicleData;
+type SortMode = "default" | "nameAsc" | "stateAsc";
 
 const OCEAN_COLORS = {
   deepBlue: "#345DA7",
@@ -25,10 +31,19 @@ const OCEAN_COLORS = {
   textInverse: "#FFFFFF",
 };
 
-type SortMode = "default" | "nameAsc" | "stateAsc";
+const CATEGORY_OPTIONS: { key: SearchCategory; label: string }[] = [
+  { key: "inn", label: "Posada" },
+  { key: "room", label: "Habitación" },
+  { key: "vehicle", label: "Vehículo" },
+];
 
 export default function Tab() {
-  const [inns, setInns] = useState<any[]>([]);
+  const [category, setCategory] = useState<SearchCategory>("inn");
+
+  const [inns, setInns] = useState<InnData[]>([]);
+  const [rooms, setRooms] = useState<RoomData[]>([]);
+  const [vehicles, setVehicles] = useState<VehicleData[]>([]);
+
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [filterState, setFilterState] = useState<string | null>(null);
   const [filterCity, setFilterCity] = useState<string | null>(null);
@@ -36,33 +51,70 @@ export default function Tab() {
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    const fetchInns = async () => {
+    let active = true;
+
+    const fetchItemsByCategory = async () => {
       try {
         setLoading(true);
-        const response = await api.get("/inns");
-        if (response.data?.success) {
-          setInns(response.data.data || []);
+        if (category === "inn") {
+          const response = await api.get("/inns");
+          if (active && response.data?.success) {
+            setInns(Array.isArray(response.data.data) ? response.data.data : []);
+          }
+        } else if (category === "room") {
+          const response = await api.get("/rooms");
+          if (active && response.data?.success) {
+            setRooms(Array.isArray(response.data.data) ? response.data.data : []);
+          }
+        } else if (category === "vehicle") {
+          const response = await api.get("/vehicles");
+          if (active && response.data?.success) {
+            setVehicles(Array.isArray(response.data.data) ? response.data.data : []);
+          }
         }
       } catch (error) {
-        console.error("Error al cargar las posadas:", error);
+        console.error(`Error al cargar elementos de tipo ${category}:`, error);
       } finally {
-        setLoading(false);
+        if (active) {
+          setLoading(false);
+        }
       }
     };
 
-    fetchInns();
-  }, []);
+    fetchItemsByCategory();
+    return () => {
+      active = false;
+    };
+  }, [category]);
 
-  const filteredData = useMemo(() => {
+  const handleSelectCategory = (nextCategory: SearchCategory) => {
+    setCategory(nextCategory);
+    setFilterState(null);
+    setFilterCity(null);
+  };
+
+  const filteredData = useMemo<ResourceListItem[]>(() => {
+    const isUnblocked = (item: { block?: number | string }) => Number(item?.block) !== 1;
     const normalizedQuery = searchQuery.trim().toLowerCase();
 
-    const result = inns.filter((item: any) => {
-      const matchesState = filterState ? item.state === filterState : true;
-      const matchesCity = filterCity ? item.municipality === filterCity : true;
+    const baseList: ResourceListItem[] =
+      category === "inn"
+        ? inns.filter((item) => {
+            if (!isUnblocked(item)) return false;
+            const matchesState = filterState ? item.state === filterState : true;
+            const matchesCity = filterCity ? item.municipality === filterCity : true;
+            return matchesState && matchesCity;
+          })
+        : category === "room"
+          ? rooms.filter(isUnblocked)
+          : vehicles.filter(isUnblocked);
 
+    const searchedList = baseList.filter((item: any) => {
+      if (!normalizedQuery) return true;
       const searchableText = [
         item.name,
         item.nombre,
+        item.title,
         item.state,
         item.municipality,
         item.ubicacion,
@@ -71,29 +123,25 @@ export default function Tab() {
         .join(" ")
         .toLowerCase();
 
-      const matchesSearch = normalizedQuery
-        ? searchableText.includes(normalizedQuery)
-        : true;
-
-      return matchesState && matchesCity && matchesSearch;
+      return searchableText.includes(normalizedQuery);
     });
 
     if (sortMode === "nameAsc") {
-      return [...result].sort((a, b) =>
-        String(a.name || a.nombre || "").localeCompare(
-          String(b.name || b.nombre || "")
+      return [...searchedList].sort((a: any, b: any) =>
+        String(a.name || a.nombre || a.title || "").localeCompare(
+          String(b.name || b.nombre || b.title || "")
         )
       );
     }
 
     if (sortMode === "stateAsc") {
-      return [...result].sort((a, b) =>
+      return [...searchedList].sort((a: any, b: any) =>
         String(a.state || "").localeCompare(String(b.state || ""))
       );
     }
 
-    return result;
-  }, [inns, searchQuery, filterState, filterCity, sortMode]);
+    return searchedList;
+  }, [category, inns, rooms, vehicles, searchQuery, filterState, filterCity, sortMode]);
 
   const hasActiveFilters = Boolean(
     searchQuery.trim() || filterState || filterCity || sortMode !== "default"
@@ -106,9 +154,73 @@ export default function Tab() {
     setSortMode("default");
   };
 
+  const renderFilters = () => {
+    if (category !== "inn") {
+      return null;
+    }
+
+    return (
+      <View style={{ width: "100%", marginBottom: 8 }}>
+        <FilterChips fieldKey="state" onSelectFilter={(val) => setFilterState(val)} />
+        <FilterChips fieldKey="city" onSelectFilter={(val) => setFilterCity(val)} />
+      </View>
+    );
+  };
+
+  const renderListItem = ({ item }: { item: ResourceListItem }) => {
+    const itemId = item.id.toString();
+
+    if (category === "room") {
+      return (
+        <View style={stylesE.innCardWrapper}>
+          <RoomElement id={itemId} variant="full" />
+        </View>
+      );
+    }
+    if (category === "vehicle") {
+      return (
+        <View style={stylesE.innCardWrapper}>
+          <VehicleElement id={itemId} variant="full" />
+        </View>
+      );
+    }
+    return (
+      <View style={stylesE.innCardWrapper}>
+        <InnElement id={itemId} variant="full" />
+      </View>
+    );
+  };
+
   return (
     <View style={stylesE.container}>
-      {/* Buscador con lupa */}
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "space-between",
+          width: "100%",
+          paddingHorizontal: 12,
+          paddingTop: 12,
+          paddingBottom: 4,
+        }}
+      >
+        {CATEGORY_OPTIONS.map((option) => {
+          const isSelected = category === option.key;
+          return (
+            <TouchableOpacity
+              key={option.key}
+              style={[
+                stylesl.button,
+                { flex: 1, marginHorizontal: 4 },
+                isSelected ? PressableStyles.FilterChipsS : { backgroundColor: "#ccc" },
+              ]}
+              onPress={() => handleSelectCategory(option.key)}
+            >
+              <Text style={stylesl.buttonText}>{option.label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
       <View style={stylesE.searchSection}>
         <View style={stylesE.searchBox}>
           <Text style={stylesE.searchIcon} accessibilityLabel="Buscar">
@@ -117,7 +229,7 @@ export default function Tab() {
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholder="Buscar Posada"
+            placeholder="Buscar..."
             placeholderTextColor={OCEAN_COLORS.textMuted}
             style={stylesE.searchInput}
             autoCapitalize="none"
@@ -138,7 +250,6 @@ export default function Tab() {
         </View>
       </View>
 
-      {/* Barra de filtros estilo YouTube sin ScrollView envolviendo FlatList */}
       <View style={stylesE.ytChipsBar}>
         <View style={stylesE.quickChipsRow}>
           <Pressable
@@ -187,7 +298,7 @@ export default function Tab() {
             }
             style={({ pressed }) => [
               stylesE.ytChip,
-              sortMode === "stateAsc" && stylesE.ytChipActive,
+              sortMode === "stateAsc" && stylesE.ytChipTextActive,
               pressed && stylesE.pressed,
             ]}
           >
@@ -202,14 +313,7 @@ export default function Tab() {
           </Pressable>
         </View>
 
-        <FilterChips
-          fieldKey="state"
-          onSelectFilter={(val) => setFilterState(val)}
-        />
-        <FilterChips
-          fieldKey="city"
-          onSelectFilter={(val) => setFilterCity(val)}
-        />
+        {renderFilters()}
       </View>
 
       {hasActiveFilters && (
@@ -227,7 +331,6 @@ export default function Tab() {
         </View>
       )}
 
-      {/* Listado de resultados */}
       {loading ? (
         <View style={stylesE.centeredBox}>
           <ActivityIndicator color={OCEAN_COLORS.deepBlue} />
@@ -235,17 +338,13 @@ export default function Tab() {
       ) : (
         <FlatList
           data={filteredData}
-          keyExtractor={(item: any) => item.id.toString()}
+          keyExtractor={(item) => `${category}-${item.id.toString()}`}
           contentContainerStyle={stylesE.listContent}
           showsVerticalScrollIndicator={false}
-          renderItem={({ item }: { item: any }) => (
-            <View style={stylesE.innCardWrapper}>
-              <InnElementMinimal id={item.id.toString()} />
-            </View>
-          )}
+          renderItem={renderListItem}
           ListEmptyComponent={
             <View style={stylesE.emptyBox}>
-              <Text style={stylesE.emptyTitle}>No se encontraron posadas</Text>
+              <Text style={stylesE.emptyTitle}>No se encontraron resultados</Text>
               <Text style={stylesE.emptySubtitle}>
                 Prueba con otro término de búsqueda o toca &quot;Todos&quot;.
               </Text>
@@ -256,4 +355,3 @@ export default function Tab() {
     </View>
   );
 }
-

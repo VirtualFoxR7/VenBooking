@@ -1,12 +1,4 @@
-import { globalStyles } from "@/constants/global-styles";
-import { COLORS, FONTS, RADIUS, SPACING } from "@/constants/theme";
-import { useFavorites } from "@/context/favorites-context";
-import api from "@/services/axios";
-import { stylesP } from "@/constants/global-styles";
-import { Image } from "expo-image";
-import * as ImagePicker from "expo-image-picker";
-import { router } from "expo-router";
-import * as SecureStore from "expo-secure-store";
+// Resumen: Resuelve el conflicto de merge del perfil combinando los visuales, portada, favoritos y visor de imagen de la rama con la gestión de sesión, rutas por rol y cambio de contraseña de master.
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -14,17 +6,36 @@ import {
   Modal,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
+import { Image } from "expo-image";
+import * as ImagePicker from "expo-image-picker";
+import { router } from "expo-router";
+import * as SecureStore from "expo-secure-store";
+import PasswordChange from "@/components/forms/auth/password-change";
+import { globalStyles, stylesP } from "@/constants/global-styles";
+import { COLORS, RADIUS, SPACING } from "@/constants/theme";
+import { useFavorites } from "@/context/favorites-context";
+import api from "@/services/axios";
 
 const DEFAULT_AVATAR =
   "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQlHdPPI8C5YxDHDyNMr0jdmUCpXkkPW_bSUA&s";
 
 const DEFAULT_COVER =
   "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1000&q=80";
+
+interface UserSession {
+  id?: number | string;
+  email?: string;
+  username?: string;
+  first_name?: string;
+  last_name?: string;
+  profile_type?: string | null;
+  avatarUri?: string;
+  coverUri?: string;
+}
 
 interface FavoriteInnItem {
   id: string | number;
@@ -37,7 +48,8 @@ interface FavoriteInnItem {
   imagen?: string;
 }
 
-const profile = () => {
+const Profile = () => {
+  const [userData, setUserData] = useState<UserSession | null>(null);
   const [email, setEmail] = useState<string>("");
   const [username, setUsername] = useState<string>("");
   const [avatarUri, setAvatarUri] = useState<string>(DEFAULT_AVATAR);
@@ -48,6 +60,7 @@ const profile = () => {
   >(null);
   const [editandoPerfil, setEditandoPerfil] = useState(false);
   const [guardandoPerfil, setGuardandoPerfil] = useState(false);
+  const [showPasswordChange, setShowPasswordChange] = useState(false);
 
   const [inns, setInns] = useState<FavoriteInnItem[]>([]);
   const [cargandoFavoritos, setCargandoFavoritos] = useState(false);
@@ -58,27 +71,44 @@ const profile = () => {
   const { favorites } = useFavorites();
 
   useEffect(() => {
+    let active = true;
+
     async function loadData() {
       try {
-        const storedData = await SecureStore.getItemAsync("userData");
-        if (storedData) {
-          const user = JSON.parse(storedData);
-          setEmail(user.email || "");
-          setUsername(user.username || "");
-          if (user.avatarUri) {
-            setAvatarUri(user.avatarUri);
+        const storedData = await SecureStore.getItemAsync("userSession");
+        if (storedData && active) {
+          const parsed = JSON.parse(storedData) as UserSession;
+          const sessionUser =
+            (parsed as { user?: UserSession })?.user || parsed;
+          setUserData(sessionUser);
+          setEmail(sessionUser.email || "");
+          setUsername(
+            sessionUser.username ||
+              [sessionUser.first_name, sessionUser.last_name]
+                .filter(Boolean)
+                .join(" ") ||
+              ""
+          );
+          if (sessionUser.avatarUri) {
+            setAvatarUri(sessionUser.avatarUri);
           }
-          if (user.coverUri) {
-            setCoverUri(user.coverUri);
+          if (sessionUser.coverUri) {
+            setCoverUri(sessionUser.coverUri);
           }
         }
       } catch (e) {
-        console.error("error al leer el dato", e);
+        console.error("Error al leer los datos de sesión:", e);
       } finally {
-        setCargando(false);
+        if (active) {
+          setCargando(false);
+        }
       }
     }
+
     loadData();
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -135,6 +165,15 @@ const profile = () => {
     );
   }
 
+  if (showPasswordChange) {
+    return (
+      <PasswordChange
+        onSuccess={() => setShowPasswordChange(false)}
+        onCancel={() => setShowPasswordChange(false)}
+      />
+    );
+  }
+
   const handlePickImage = async (target: "avatar" | "cover") => {
     try {
       setActualizandoFoto(target);
@@ -168,17 +207,23 @@ const profile = () => {
           setCoverUri(nuevaUri);
         }
 
-        const storedData = await SecureStore.getItemAsync("userData");
-        const currentUser = storedData ? JSON.parse(storedData) : {};
-        await SecureStore.setItemAsync(
-          "userData",
-          JSON.stringify({
-            ...currentUser,
-            ...(target === "avatar"
-              ? { avatarUri: nuevaUri }
-              : { coverUri: nuevaUri }),
-          })
-        );
+        const patch =
+          target === "avatar" ? { avatarUri: nuevaUri } : { coverUri: nuevaUri };
+        setUserData((prev) => (prev ? { ...prev, ...patch } : patch));
+
+        const storedSession = await SecureStore.getItemAsync("userSession");
+        if (storedSession) {
+          const parsedSession = JSON.parse(storedSession);
+          const currentUser = parsedSession?.user || parsedSession;
+          const updatedUser = { ...currentUser, ...patch };
+          const nextSession = parsedSession?.user
+            ? { ...parsedSession, user: updatedUser }
+            : updatedUser;
+          await SecureStore.setItemAsync(
+            "userSession",
+            JSON.stringify(nextSession)
+          );
+        }
       }
     } catch (error) {
       console.error("Error al seleccionar la imagen:", error);
@@ -210,19 +255,28 @@ const profile = () => {
       setEmail(trimmedEmail);
       setUsername(trimmedUsername);
 
-      const storedData = await SecureStore.getItemAsync("userData");
-      const currentUser = storedData ? JSON.parse(storedData) : {};
+      const updatedFields = {
+        email: trimmedEmail,
+        username: trimmedUsername,
+        avatarUri,
+        coverUri,
+      };
 
-      await SecureStore.setItemAsync(
-        "userData",
-        JSON.stringify({
-          ...currentUser,
-          email: trimmedEmail,
-          username: trimmedUsername,
-          avatarUri,
-          coverUri,
-        })
-      );
+      setUserData((prev) => (prev ? { ...prev, ...updatedFields } : updatedFields));
+
+      const storedSession = await SecureStore.getItemAsync("userSession");
+      if (storedSession) {
+        const parsedSession = JSON.parse(storedSession);
+        const currentUser = parsedSession?.user || parsedSession;
+        const updatedUser = { ...currentUser, ...updatedFields };
+        const nextSession = parsedSession?.user
+          ? { ...parsedSession, user: updatedUser }
+          : updatedUser;
+        await SecureStore.setItemAsync(
+          "userSession",
+          JSON.stringify(nextSession)
+        );
+      }
 
       setEditandoPerfil(false);
     } catch (error) {
@@ -235,13 +289,27 @@ const profile = () => {
 
   const handleLogout = async () => {
     await SecureStore.deleteItemAsync("userToken");
-    router.replace("/login");
+    await SecureStore.deleteItemAsync("userSession");
+    router.replace("/auth-screen");
   };
 
-  const displayName = username.trim() || email.trim() || "Viajero";
+  const fullName = [userData?.first_name, userData?.last_name]
+    .filter(Boolean)
+    .join(" ");
+
+  const displayName =
+    username.trim() || fullName || email.trim() || userData?.email || "Usuario";
+
   const displayHandle = username.trim()
     ? `@${username.trim().replace(/\s+/g, "").toLowerCase()}`
-    : "Viajero";
+    : userData?.profile_type || "Viajero";
+
+  const normalizedRole = String(userData?.profile_type ?? "")
+    .trim()
+    .toLowerCase();
+
+  const isAdmin = normalizedRole === "administrador";
+  const canAccessInnkeeperOptions = normalizedRole === "posadero" || isAdmin;
 
   return (
     <View style={[globalStyles.safeArea, globalStyles.screenContainer]}>
@@ -416,20 +484,114 @@ const profile = () => {
           ) : (
             <View style={[globalStyles.posadaCard, stylesP.cardBox]}>
               <View style={[globalStyles.rowBetween, stylesP.infoRow]}>
-                <Text style={globalStyles.subtitle}>Username</Text>
+                <Text style={globalStyles.subtitle}>Nombre</Text>
                 <Text style={globalStyles.cardTitle} numberOfLines={1}>
-                  {username.trim() || "Sin asignar"}
+                  {fullName || username.trim() || "Sin asignar"}
                 </Text>
               </View>
 
-              <View style={[globalStyles.rowBetween, stylesP.infoRowLast]}>
+              <View style={[globalStyles.rowBetween, stylesP.infoRow]}>
                 <Text style={globalStyles.subtitle}>Email</Text>
                 <Text style={globalStyles.cardTitle} numberOfLines={1}>
-                  {email.trim() || "Sin asignar"}
+                  {email.trim() || userData?.email || "Sin asignar"}
                 </Text>
               </View>
+
+              {userData?.profile_type && (
+                <View style={[globalStyles.rowBetween, stylesP.infoRowLast]}>
+                  <Text style={globalStyles.subtitle}>Rol</Text>
+                  <Text style={globalStyles.cardTitle} numberOfLines={1}>
+                    {userData.profile_type}
+                  </Text>
+                </View>
+              )}
             </View>
           )}
+
+          <View style={stylesP.cardBox}>
+            <View style={{ gap: SPACING.sm }}>
+              <Pressable
+                onPress={() => router.push("/user-reservations")}
+                style={({ pressed }) => [
+                  stylesP.tiktokEditBtn,
+                  pressed && stylesP.btnPressed,
+                ]}
+              >
+                <Text style={stylesP.tiktokEditBtnText}>Mis Reservaciones</Text>
+              </Pressable>
+
+              {canAccessInnkeeperOptions && (
+                <>
+                  <Pressable
+                    onPress={() => router.push("/innkeeper-reservations")}
+                    style={({ pressed }) => [
+                      stylesP.tiktokEditBtn,
+                      {
+                        backgroundColor: "#b45309",
+                        borderColor: "#fbbf24",
+                      },
+                      pressed && stylesP.btnPressed,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        stylesP.tiktokEditBtnText,
+                        { color: "#fffbeb" },
+                      ]}
+                    >
+                      Revisiones Pendientes
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    onPress={() => router.push("/adding-form")}
+                    style={({ pressed }) => [
+                      stylesP.tiktokEditBtn,
+                      pressed && stylesP.btnPressed,
+                    ]}
+                  >
+                    <Text style={stylesP.tiktokEditBtnText}>Añadir Posada</Text>
+                  </Pressable>
+
+                  <Pressable
+                    onPress={() => router.push("/user-elements")}
+                    style={({ pressed }) => [
+                      stylesP.tiktokEditBtn,
+                      pressed && stylesP.btnPressed,
+                    ]}
+                  >
+                    <Text style={stylesP.tiktokEditBtnText}>Mis Elementos</Text>
+                  </Pressable>
+                </>
+              )}
+
+              {isAdmin && (
+                <Pressable
+                  onPress={() => router.push("/administration")}
+                  style={({ pressed }) => [
+                    stylesP.tiktokEditBtn,
+                    pressed && stylesP.btnPressed,
+                  ]}
+                >
+                  <Text style={stylesP.tiktokEditBtnText}>
+                    Panel de Administración
+                  </Text>
+                </Pressable>
+              )}
+
+              <Pressable
+                onPress={() => setShowPasswordChange(true)}
+                style={({ pressed }) => [
+                  stylesP.tiktokEditBtn,
+                  pressed && stylesP.btnPressed,
+                ]}
+              >
+                <Text style={stylesP.tiktokEditBtnText}>
+                  Cambiar Contraseña
+                </Text>
+              </Pressable>
+            </View>
+          </View>
 
           <View style={stylesP.favoritesSection}>
             <View style={[globalStyles.rowBetween, stylesP.favoritesHeader]}>
@@ -549,6 +711,4 @@ const profile = () => {
   );
 };
 
-
-
-export default profile;
+export default Profile;

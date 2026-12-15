@@ -1,16 +1,17 @@
+// Resumen: Resuelve el conflicto en TestButton eliminando la importación duplicada y vacía de global-styles y conservando la petición a /test-db con registros en consola.
 import React from 'react';
-import { TouchableOpacity, Text, StyleSheet } from 'react-native';
+import { TouchableOpacity, Text } from 'react-native';
 import api from '../services/axios';
-import {styles} from '../constants/global-styles';
-import {} from '../constants/global-styles';    
+import { styles } from '../constants/global-styles';
 
 export default function TestButton() {
     const probarConexion = async () => {
+        console.log('[Frontend] Enviando petición de prueba de conexión a /test-db...');
         try {
-            const respuesta = await api.get('/ping');
-            console.log('Respuesta del servidor en frontend:', respuesta.data);
+            const respuesta = await api.get('/test-db');
+            console.log('[Frontend] Respuesta recibida del servidor:', respuesta.data);
         } catch (error) {
-            console.error('Fallo al conectar con el backend:', error);
+            console.error('[Frontend] Fallo al conectar con el backend:', error);
         }
     };
 
@@ -20,4 +21,3 @@ export default function TestButton() {
         </TouchableOpacity>
     );
 }
-

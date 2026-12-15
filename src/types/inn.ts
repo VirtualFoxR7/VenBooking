@@ -1,14 +1,11 @@
-// Resumen: Definición centralizada de la interfaz para la entidad posada, permitiendo reutilizarla en toda la aplicación sin duplicar código.
-export interface InnData {
-  id: number;
+// Resumen: Extiende BaseResourceData para tipar los campos propios de una posada en InnData.
+import { BaseResourceData } from "./base-resource";
+
+export interface InnData extends BaseResourceData {
   name: string;
-  description: string;
-  image_url: string;
-  status: string;
   email: string;
   phone: string;
   user_id: number;
-  block: number;
   quality: number;
   state: string;
   municipality: string;

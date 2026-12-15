@@ -1,8 +1,3 @@
-import FilterChips from "@/components/Filters";
-import InnElementMinimal from "@/components/inn-minimal";
-import { globalStyles } from "@/constants/global-styles";
-import { COLORS, FONTS, RADIUS, SPACING } from "@/constants/theme";
-import api from "@/services/axios";
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -11,36 +6,138 @@ import {
   Text,
   View,
 } from "react-native";
-import { FlatList } from "react-native-gesture-handler";
+import { FlatList, ScrollView } from "react-native-gesture-handler";
+import * as SecureStore from "expo-secure-store";
+import FilterChips from "@/components/filters";
+import { InnElement, RoomElement, VehicleElement } from "@/components/resources";
+import { globalStyles } from "@/constants/global-styles";
+import { COLORS, FONTS, RADIUS, SPACING } from "@/constants/theme";
+import api from "@/services/axios";
+import type { InnData } from "@/types/inn";
+import type { RoomData } from "@/types/room";
+import type { VehicleData } from "@/types/vehicle";
+
+interface SessionUser {
+  id?: number | string;
+  user_id?: number | string;
+  userId?: number | string;
+}
+
+interface StoredSession {
+  user?: SessionUser;
+}
+
+type OwnedResourceRecord = {
+  id: number | string;
+  user_id?: number | string;
+  inn_id?: number | string;
+};
 
 type SortMode = "default" | "nameAsc" | "stateAsc";
 
 export default function Tab() {
-  const [inns, setInns] = useState<any[]>([]);
+  const [userId, setUserId] = useState<number | null>(null);
+  const [inns, setInns] = useState<InnData[]>([]);
+  const [rooms, setRooms] = useState<RoomData[]>([]);
+  const [vehicles, setVehicles] = useState<VehicleData[]>([]);
   const [filterState, setFilterState] = useState<string | null>(null);
   const [filterCity, setFilterCity] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<SortMode>("default");
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    const obtenerInns = async () => {
+    let active = true;
+
+    const fetchOwnerData = async () => {
       try {
         setLoading(true);
-        const respuesta = await api.get("/inns");
-        if (respuesta.data?.success) {
-          setInns(respuesta.data.data || []);
+        const rawSession = await SecureStore.getItemAsync("userSession");
+        let currentUserId: number | null = null;
+
+        if (rawSession) {
+          const session = JSON.parse(rawSession) as StoredSession & SessionUser;
+          const currentUser = session?.user || session;
+          const resolvedId =
+            currentUser?.id ?? currentUser?.user_id ?? currentUser?.userId;
+          if (resolvedId) {
+            currentUserId = Number(resolvedId);
+            if (active) setUserId(currentUserId);
+          }
+        }
+
+        if (!currentUserId) {
+          if (active) {
+            setInns([]);
+            setRooms([]);
+            setVehicles([]);
+          }
+          return;
+        }
+
+        const [innsResponse, roomsResponse, vehiclesResponse] = await Promise.all([
+          api.get("/inns"),
+          api.get("/rooms"),
+          api.get("/vehicles"),
+        ]);
+
+        const allInns: InnData[] = Array.isArray(innsResponse.data?.data)
+          ? innsResponse.data.data
+          : Array.isArray(innsResponse.data)
+            ? innsResponse.data
+            : [];
+
+        const allRooms: RoomData[] = Array.isArray(roomsResponse.data?.data)
+          ? roomsResponse.data.data
+          : Array.isArray(roomsResponse.data)
+            ? roomsResponse.data
+            : [];
+
+        const allVehicles: VehicleData[] = Array.isArray(vehiclesResponse.data?.data)
+          ? vehiclesResponse.data.data
+          : Array.isArray(vehiclesResponse.data)
+            ? vehiclesResponse.data
+            : [];
+
+        const ownedInns = allInns.filter(
+          (item) => Number(item.user_id) === currentUserId
+        );
+        const ownedInnIds = new Set(ownedInns.map((item) => Number(item.id)));
+
+        const ownedRooms = allRooms.filter((item) => {
+          const record = item as RoomData & OwnedResourceRecord;
+          return record.user_id !== undefined
+            ? Number(record.user_id) === currentUserId
+            : ownedInnIds.has(Number(record.inn_id));
+        });
+
+        const ownedVehicles = allVehicles.filter((item) => {
+          const record = item as VehicleData & OwnedResourceRecord;
+          return record.user_id !== undefined
+            ? Number(record.user_id) === currentUserId
+            : ownedInnIds.has(Number(record.inn_id));
+        });
+
+        if (active) {
+          setInns(ownedInns);
+          setRooms(ownedRooms);
+          setVehicles(ownedVehicles);
         }
       } catch (error) {
-        console.error("Error al cargar las posadas:", error);
+        console.error("Error al cargar los registros del posadero:", error);
       } finally {
-        setLoading(false);
+        if (active) {
+          setLoading(false);
+        }
       }
     };
 
-    obtenerInns();
+    fetchOwnerData();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const filteredData = useMemo(() => {
+  const filteredInns = useMemo(() => {
     const result = inns.filter((item: any) => {
       const selectedState = filterState ? item.state === filterState : true;
       const selectedCity = filterCity ? item.municipality === filterCity : true;
@@ -48,7 +145,7 @@ export default function Tab() {
     });
 
     if (sortMode === "nameAsc") {
-      return [...result].sort((a, b) =>
+      return [...result].sort((a: any, b: any) =>
         String(a.name || a.nombre || "").localeCompare(
           String(b.name || b.nombre || "")
         )
@@ -56,13 +153,16 @@ export default function Tab() {
     }
 
     if (sortMode === "stateAsc") {
-      return [...result].sort((a, b) =>
+      return [...result].sort((a: any, b: any) =>
         String(a.state || "").localeCompare(String(b.state || ""))
       );
     }
 
     return result;
   }, [inns, filterState, filterCity, sortMode]);
+
+  const ownerRooms = useMemo(() => rooms, [rooms]);
+  const ownerVehicles = useMemo(() => vehicles, [vehicles]);
 
   const hasActiveFilters = Boolean(
     filterState || filterCity || sortMode !== "default"
@@ -75,27 +175,23 @@ export default function Tab() {
   };
 
   return (
-    <View
-      style={[
-        globalStyles.screenContainer,
-        globalStyles.contentPadding,
-        styles.screenBg,
-      ]}
+    <ScrollView
+      style={[globalStyles.screenContainer, styles.screenBg]}
+      contentContainerStyle={[globalStyles.contentPadding, styles.scrollContent]}
+      showsVerticalScrollIndicator={false}
     >
-      {/* Portada de bienvenida */}
       <View style={styles.heroBanner}>
         <View style={styles.heroBadge}>
-          <Text style={styles.heroBadgeText}>EXPLORA Y RESERVA</Text>
+          <Text style={styles.heroBadgeText}>PANEL DE POSADERO</Text>
         </View>
         <Text style={styles.heroBannerTitle}>
-          Bienvenidos a la reservación de posadas
+          Gestión de tus posadas y recursos
         </Text>
         <Text style={styles.heroBannerSubtitle}>
-          Encuentra tu próximo destino ideal por estado o ciudad
+          Revisa tus posadas, habitaciones y vehículos registrados
         </Text>
       </View>
 
-      {/* Filtros estilo YouTube */}
       <View style={styles.ytChipsBar}>
         <View style={styles.quickChipsRow}>
           <Pressable
@@ -169,34 +265,87 @@ export default function Tab() {
         />
       </View>
 
-      {/* Listado de posadas */}
-      <Text style={styles.sectionHeading}>Posadas disponibles</Text>
       {loading ? (
         <View style={styles.centeredBox}>
           <ActivityIndicator color={COLORS.primary} />
         </View>
+      ) : !userId ? (
+        <View style={styles.emptyBox}>
+          <Text style={styles.emptyTitle}>Sesión no iniciada</Text>
+          <Text style={styles.emptySubtitle}>
+            Inicia sesión como posadero para ver tus registros.
+          </Text>
+        </View>
       ) : (
-        <FlatList
-          data={filteredData}
-          keyExtractor={(item: any) => item.id.toString()}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.listContent}
-          renderItem={({ item }: { item: any }) => (
-            <View style={styles.cardWrapper}>
-              <InnElementMinimal id={item.id.toString()} />
-            </View>
-          )}
-          ListEmptyComponent={
-            <View style={styles.emptyBox}>
-              <Text style={styles.emptyTitle}>No hay posadas disponibles</Text>
-              <Text style={styles.emptySubtitle}>
-                Prueba cambiando los filtros o toca &quot;Todos&quot;.
-              </Text>
-            </View>
-          }
-        />
+        <>
+          <Text style={styles.sectionHeading}>Mis Posadas</Text>
+          <FlatList
+            data={filteredInns}
+            keyExtractor={(item) => `inn-${item.id.toString()}`}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.horizontalListContent}
+            renderItem={({ item }) => (
+              <View style={styles.horizontalCardWrapper}>
+                <InnElement id={item.id.toString()} variant="minimal" />
+              </View>
+            )}
+            ListEmptyComponent={
+              <View style={styles.emptyBox}>
+                <Text style={styles.emptyTitle}>No hay posadas disponibles</Text>
+                <Text style={styles.emptySubtitle}>
+                  Prueba cambiando los filtros o toca &quot;Todos&quot;.
+                </Text>
+              </View>
+            }
+          />
+
+          <Text style={styles.sectionHeading}>Mis Habitaciones</Text>
+          <FlatList
+            data={ownerRooms}
+            keyExtractor={(item) => `room-${item.id.toString()}`}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.horizontalListContent}
+            renderItem={({ item }) => (
+              <View style={styles.horizontalCardWrapper}>
+                <RoomElement id={item.id.toString()} variant="minimal" />
+              </View>
+            )}
+            ListEmptyComponent={
+              <View style={styles.emptyBox}>
+                <Text style={styles.emptyTitle}>No hay habitaciones registradas</Text>
+                <Text style={styles.emptySubtitle}>
+                  Las habitaciones asociadas a tus posadas aparecerán aquí.
+                </Text>
+              </View>
+            }
+          />
+
+          <Text style={styles.sectionHeading}>Mis Vehículos</Text>
+          <FlatList
+            data={ownerVehicles}
+            keyExtractor={(item) => `vehicle-${item.id.toString()}`}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.horizontalListContent}
+            renderItem={({ item }) => (
+              <View style={styles.horizontalCardWrapper}>
+                <VehicleElement id={item.id.toString()} variant="minimal" />
+              </View>
+            )}
+            ListEmptyComponent={
+              <View style={styles.emptyBox}>
+                <Text style={styles.emptyTitle}>No hay vehículos registrados</Text>
+                <Text style={styles.emptySubtitle}>
+                  Los vehículos asociados a tu cuenta aparecerán aquí.
+                </Text>
+              </View>
+            }
+          />
+        </>
       )}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -205,11 +354,15 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
+  scrollContent: {
+    paddingBottom: 100,
+    gap: SPACING.sm,
+  },
   heroBanner: {
     backgroundColor: COLORS.primary,
     borderRadius: RADIUS.lg,
     padding: SPACING.lg,
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.xs,
     borderWidth: 1.5,
     borderColor: COLORS.accent,
   },
@@ -242,7 +395,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: COLORS.accent,
     paddingBottom: SPACING.sm,
-    marginBottom: SPACING.sm,
+    marginBottom: SPACING.xs,
     gap: 6,
   },
   quickChipsRow: {
@@ -276,14 +429,14 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.bold,
     fontSize: 16,
     color: COLORS.primary,
-    marginBottom: 6,
+    marginTop: 4,
+    marginBottom: 2,
   },
-  listContent: {
-    paddingTop: 4,
-    paddingBottom: SPACING.lg,
+  horizontalListContent: {
+    paddingVertical: 4,
     gap: SPACING.sm,
   },
-  cardWrapper: {
+  horizontalCardWrapper: {
     backgroundColor: COLORS.surface,
     borderRadius: RADIUS.lg,
     borderWidth: 1.5,
@@ -291,12 +444,12 @@ const styles = StyleSheet.create({
     padding: SPACING.sm,
   },
   centeredBox: {
-    flex: 1,
+    paddingVertical: SPACING.lg,
     justifyContent: "center",
     alignItems: "center",
   },
   emptyBox: {
-    marginTop: SPACING.md,
+    marginTop: SPACING.xs,
     padding: SPACING.lg,
     borderRadius: RADIUS.lg,
     backgroundColor: COLORS.surface,

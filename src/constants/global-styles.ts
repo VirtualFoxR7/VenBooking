@@ -1,5 +1,7 @@
-import { StyleSheet } from "react-native";
+// Resumen: Fusiona global-styles.ts manteniendo los estilos añadidos de palanca-branch (globalStyles, stylesg, stylesP, stylesE) y conservando AdminStyles de master, con prioridad para los estilos de palanca-branch.
+import { Platform, StatusBar, StyleSheet } from "react-native";
 import { Colors } from "./colors";
+import { COLORS, FONTS, RADIUS, SPACING } from "./theme";
 
 const Values = {
   Radius: 10,
@@ -24,25 +26,89 @@ export const GlobalStyles = StyleSheet.create({
   },
 });
 
-export const Images = StyleSheet.create({
-  InnMinimal: {
-    height: 100,
-    width: 200,
-    borderRadius: Values.Radius,
-    padding: Values.Padding,
+export const InventoryStyles = StyleSheet.create({
+  fullContainer: {
+    flexDirection: "row",
+    backgroundColor: Colors.backgroundElement,
+    flexGrow: 100,
     margin: Values.Margin,
+    padding: Values.Padding,
+    borderRadius: Values.DoubleMargin + Values.HalfPadding,
+    maxHeight: 250,
+    maxWidth: "100%",
   },
-});
+  fullContainerPressed: {
+    backgroundColor: Colors.backgroundSelected,
+    transform: [{ scale: 1 }],
+  },
+  fullImage: {
+    width: 100,
+    height: 100,
+    position: "relative",
+    margin: Values.HalfMargin / 2,
+    padding: 0,
+    borderRadius: Values.DoublePadding,
+  },
+  fullMainTextView: {
+    marginLeft: Values.Margin,
+    maxWidth: 200,
+    maxHeight: 100,
+    padding: 0,
+  },
+  fullTitleText: {
+    fontSize: 25,
+    fontWeight: "bold",
+    color: Colors.primary,
+  },
+  fullInfoView: {
+    flexGrow: 100,
+    paddingLeft: Values.Margin + Values.HalfPadding,
+    paddingTop: 0,
+  },
+  fullDescriptionText: {
+    display: "flex",
+  },
 
-export const InnStyles = StyleSheet.create({
-  MinimalContainer: {
+  minimalContainer: {
+    flexDirection: "column",
+    backgroundColor: Colors.backgroundElement,
+    flexGrow: 0,
+    margin: Values.Margin,
+    padding: 0,
+    borderRadius: Values.Radius,
+    maxHeight: 220,
+    maxWidth: 220,
+  },
+  minimalContainerPressed: {
+    backgroundColor: Colors.backgroundSelected,
+    transform: [{ scale: 0.98 }],
+  },
+  minimalImage: {
+    width: 200,
+    height: 100,
+    position: "relative",
+    margin: Values.Margin,
+    padding: Values.Padding,
+    borderRadius: Values.Radius,
+  },
+  minimalMainTextView: {
+    marginLeft: 0,
+    maxWidth: 220,
+    maxHeight: 120,
     padding: Values.Padding,
   },
-
-  MinimalTitle: {
+  minimalTitleText: {
     fontSize: Values.TitleSize,
     fontWeight: "bold",
     color: Colors.primary,
+  },
+  minimalInfoView: {
+    flexGrow: 0,
+    paddingLeft: 0,
+    paddingTop: Values.HalfMargin,
+  },
+  minimalDescriptionText: {
+    display: "none",
   },
 });
 
@@ -262,18 +328,13 @@ export const Styletx = StyleSheet.create({
   },
 });
 
-import { Platform, StatusBar } from "react-native";
-import { COLORS, FONTS, RADIUS, SPACING } from "./theme";
-
 export const globalStyles = StyleSheet.create({
-  // --- CONTENEDORES SEGUROS (EXPO / SAFE AREA) ---
   safeArea: {
     flex: 1,
     backgroundColor: COLORS.background,
     paddingTop: Platform.OS === "android" ? StatusBar.currentHeight : 0,
   },
   screenContainer: {
-  
     flex: 1,
     backgroundColor: COLORS.background,
   },
@@ -291,7 +352,6 @@ export const globalStyles = StyleSheet.create({
     alignItems: "center",
   },
 
-  // --- TIPOGRAFÍA MODERNA ---
   heroTitle: {
     fontFamily: FONTS.extraBold,
     fontSize: 28,
@@ -326,7 +386,6 @@ export const globalStyles = StyleSheet.create({
     color: COLORS.textSecondary,
   },
 
-  // --- CHIPS DE CATEGORÍAS (Playa, Montaña, Llanos) ---
   chip: {
     flexDirection: "row",
     alignItems: "center",
@@ -351,7 +410,6 @@ export const globalStyles = StyleSheet.create({
     color: COLORS.textInverse,
   },
 
-  // --- TARJETAS DE POSADAS ---
   posadaCard: {
     backgroundColor: COLORS.surface,
     borderRadius: RADIUS.lg,
@@ -374,7 +432,6 @@ export const globalStyles = StyleSheet.create({
     padding: SPACING.md,
   },
 
-  // --- BUSCADOR E INPUTS ---
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -402,7 +459,6 @@ export const globalStyles = StyleSheet.create({
     color: COLORS.textPrimary,
   },
 
-  // --- BOTONES ---
   btnPrimary: {
     backgroundColor: COLORS.primary,
     borderRadius: RADIUS.md,
@@ -422,7 +478,6 @@ export const globalStyles = StyleSheet.create({
     fontSize: 15,
   },
 
-  // --- BADGES DE ESTADO ---
   badge: {
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -1056,5 +1111,116 @@ export const stylesE = StyleSheet.create({
   },
   pressed: {
     opacity: 0.85,
+  },
+});
+
+export const AdminStyles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.background,
+    paddingHorizontal: Values.Padding,
+    paddingTop: Values.DoublePadding,
+  },
+  headerTitle: {
+    fontSize: Values.TitleSize,
+    fontWeight: "bold",
+    color: Colors.primary,
+    marginBottom: Values.HalfMargin,
+  },
+  subtitle: {
+    color: Colors.textSecondary,
+    marginBottom: Values.Margin,
+  },
+  subpanelRow: {
+    flexDirection: "row",
+    gap: Values.HalfMargin,
+    marginBottom: Values.Margin,
+  },
+  filterRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: Values.HalfMargin,
+    marginBottom: Values.Margin,
+  },
+  card: {
+    backgroundColor: Colors.backgroundElement,
+    borderRadius: Values.Radius,
+    padding: Values.Padding,
+    marginBottom: Values.Margin,
+    borderWidth: Values.borderWith,
+    borderColor: Colors.backgroundSelected,
+  },
+  cardSelected: {
+    backgroundColor: Colors.backgroundSelected,
+    borderRadius: Values.Radius,
+    padding: Values.Padding,
+    marginBottom: Values.Margin,
+    borderWidth: Values.borderWith,
+    borderColor: Colors.primary,
+  },
+  cardTitle: {
+    fontWeight: "bold",
+    color: Colors.text,
+    marginBottom: Values.HalfMargin,
+  },
+  cardMeta: {
+    color: Colors.textSecondary,
+    marginBottom: Values.HalfMargin,
+  },
+  badgeRow: {
+    flexDirection: "row",
+    gap: Values.HalfMargin,
+    marginTop: Values.HalfMargin,
+    marginBottom: Values.HalfMargin,
+  },
+  badge: {
+    backgroundColor: Colors.neutral,
+    color: Colors.text,
+    fontWeight: "bold",
+    paddingHorizontal: Values.HalfPadding,
+    paddingVertical: Values.HalfPadding,
+    borderRadius: Values.Radius,
+  },
+  badgeBlocked: {
+    backgroundColor: Colors.tertiary,
+    color: Colors.text,
+    fontWeight: "bold",
+    paddingHorizontal: Values.HalfPadding,
+    paddingVertical: Values.HalfPadding,
+    borderRadius: Values.Radius,
+  },
+  actionRow: {
+    flexDirection: "row",
+    gap: Values.HalfMargin,
+    marginTop: Values.HalfMargin,
+  },
+  primaryAction: {
+    backgroundColor: Colors.primary,
+    paddingHorizontal: Values.Padding,
+    paddingVertical: Values.HalfPadding,
+    borderRadius: Values.Radius,
+  },
+  secondaryAction: {
+    backgroundColor: Colors.secondary,
+    paddingHorizontal: Values.Padding,
+    paddingVertical: Values.HalfPadding,
+    borderRadius: Values.Radius,
+  },
+  dangerAction: {
+    backgroundColor: Colors.tertiary,
+    paddingHorizontal: Values.Padding,
+    paddingVertical: Values.HalfPadding,
+    borderRadius: Values.Radius,
+  },
+  actionText: {
+    color: Colors.neutral,
+    fontWeight: "bold",
+  },
+  actionTextDark: {
+    color: Colors.text,
+    fontWeight: "bold",
+  },
+  scrollContent: {
+    paddingBottom: Values.DoublePadding * 5,
   },
 });
