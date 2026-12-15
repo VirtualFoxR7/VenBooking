@@ -1,4 +1,4 @@
-// Resumen: Componente TestButton actualizado para consultar la ruta /test-db del backend mediante Axios, con registros detallados en consola antes de enviar y al recibir la respuesta.
+// Resumen: Resuelve el conflicto en TestButton eliminando la importación duplicada y vacía de global-styles y conservando la petición a /test-db con registros en consola.
 import React from 'react';
 import { TouchableOpacity, Text } from 'react-native';
 import api from '../services/axios';
