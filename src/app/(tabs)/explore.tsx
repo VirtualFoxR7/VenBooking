@@ -1,15 +1,16 @@
-// Resumen: Filtra en cliente los registros con block === 1 en posadas, habitaciones y vehículos para mostrar únicamente elementos desbloqueados en la pestaña de búsqueda.
 import { useEffect, useMemo, useState } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { FlatList } from "react-native-gesture-handler";
-import FilterChips from "@/components/Filters";
-import InnElement from "@/components/inn/full";
-import RoomElement from "@/components/room/full";
-import VehicleElement from "@/components/vehicle/full";
+import FilterChips from "@/components/filters";
+import { InnElement, RoomElement, VehicleElement } from "@/components/resources";
 import { PressableStyles, stylesl } from "@/constants/global-styles";
 import api from "@/services/axios";
+import { InnData } from "@/types/inn";
+import { RoomData } from "@/types/room";
+import { VehicleData } from "@/types/vehicle";
 
 type SearchCategory = "inn" | "room" | "vehicle";
+type ResourceListItem = InnData | RoomData | VehicleData;
 
 const CATEGORY_OPTIONS: { key: SearchCategory; label: string }[] = [
   { key: "inn", label: "Posada" },
@@ -20,9 +21,9 @@ const CATEGORY_OPTIONS: { key: SearchCategory; label: string }[] = [
 export default function Tab() {
   const [category, setCategory] = useState<SearchCategory>("inn");
 
-  const [inns, setInns] = useState<any[]>([]);
-  const [rooms, setRooms] = useState<any[]>([]);
-  const [vehicles, setVehicles] = useState<any[]>([]);
+  const [inns, setInns] = useState<InnData[]>([]);
+  const [rooms, setRooms] = useState<RoomData[]>([]);
+  const [vehicles, setVehicles] = useState<VehicleData[]>([]);
 
   const [filterState, setFilterState] = useState<string | null>(null);
   const [filterCity, setFilterCity] = useState<string | null>(null);
@@ -60,11 +61,11 @@ export default function Tab() {
     setFilterCity(null);
   };
 
-  const filteredData = useMemo(() => {
-    const isUnblocked = (item: any) => Number(item?.block) !== 1;
+  const filteredData = useMemo<ResourceListItem[]>(() => {
+    const isUnblocked = (item: { block?: number | string }) => Number(item?.block) !== 1;
 
     if (category === "inn") {
-      return inns.filter((item: any) => {
+      return inns.filter((item) => {
         if (!isUnblocked(item)) return false;
         const matchesState = filterState ? item.state === filterState : true;
         const matchesCity = filterCity ? item.municipality === filterCity : true;
@@ -92,14 +93,16 @@ export default function Tab() {
     );
   };
 
-  const renderListItem = ({ item }: { item: any }) => {
+  const renderListItem = ({ item }: { item: ResourceListItem }) => {
+    const itemId = item.id.toString();
+
     if (category === "room") {
-      return <RoomElement id={item.id.toString()} />;
+      return <RoomElement id={itemId} variant="full" />;
     }
     if (category === "vehicle") {
-      return <VehicleElement id={item.id.toString()} />;
+      return <VehicleElement id={itemId} variant="full" />;
     }
-    return <InnElement id={item.id.toString()} />;
+    return <InnElement id={itemId} variant="full" />;
   };
 
   return (
@@ -136,7 +139,7 @@ export default function Tab() {
 
       <FlatList
         data={filteredData}
-        keyExtractor={(item: any) => `${category}-${item.id.toString()}`}
+        keyExtractor={(item) => `${category}-${item.id.toString()}`}
         contentContainerStyle={{ paddingBottom: 90 }}
         renderItem={renderListItem}
       />

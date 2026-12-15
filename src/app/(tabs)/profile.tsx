@@ -1,5 +1,5 @@
-// Resumen: Añade en Profile un botón para navegar a /user-reservations y consultar las reservaciones del usuario actual, conservando los accesos de posadero.
 import { ProfileStyle } from "@/constants/global-styles";
+import PasswordChange from "@/components/forms/auth/password-change";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
@@ -22,6 +22,7 @@ interface UserSession {
 const Profile = () => {
   const [userData, setUserData] = useState<UserSession | null>(null);
   const [cargando, setCargando] = useState(true);
+  const [showPasswordChange, setShowPasswordChange] = useState(false);
 
   useEffect(() => {
     async function loadData() {
@@ -43,15 +44,32 @@ const Profile = () => {
     return <ActivityIndicator />;
   }
 
+  if (showPasswordChange) {
+    return (
+      <PasswordChange
+        onSuccess={() => setShowPasswordChange(false)}
+        onCancel={() => setShowPasswordChange(false)}
+      />
+    );
+  }
+
   const handleLogout = async () => {
     await SecureStore.deleteItemAsync("userToken");
     await SecureStore.deleteItemAsync("userSession");
-    router.replace("/login");
+    router.replace("/auth-screen");
   };
 
   const fullName = [userData?.first_name, userData?.last_name]
     .filter(Boolean)
     .join(" ") || "Usuario";
+
+  const normalizedRole = String(userData?.profile_type ?? "")
+    .trim()
+    .toLowerCase();
+
+  const isAdmin = normalizedRole === "administrador";
+  const canAccessInnkeeperOptions =
+    normalizedRole === "posadero" || isAdmin;
 
   return (
     <View style={ProfileStyle.global}>
@@ -85,7 +103,7 @@ const Profile = () => {
           <Text style={ProfileStyle.GeneralText}>Mis Reservaciones</Text>
         </Pressable>
 
-        {userData?.profile_type === "posadero" && (
+        {canAccessInnkeeperOptions && (
           <>
             <Pressable
               style={({ pressed }) => [
@@ -119,6 +137,22 @@ const Profile = () => {
             </Pressable>
           </>
         )}
+
+        {isAdmin && (
+          <Pressable
+            style={ProfileStyle.pressable}
+            onPress={() => router.push("/administration")}
+          >
+            <Text style={ProfileStyle.GeneralText}>Panel de Administración</Text>
+          </Pressable>
+        )}
+
+        <Pressable
+          style={ProfileStyle.pressable}
+          onPress={() => setShowPasswordChange(true)}
+        >
+          <Text style={ProfileStyle.GeneralText}>Cambiar Contraseña</Text>
+        </Pressable>
 
         <Pressable style={ProfileStyle.pressable} onPress={handleLogout}>
           <Text style={ProfileStyle.GeneralText}>Log Out</Text>

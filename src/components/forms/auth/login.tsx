@@ -1,9 +1,7 @@
-// Resumen: Integra watch para validar dinámicamente formato y registro vía /users/check-email, envía credenciales a /users/signin, guarda el token y los datos de sesión en SecureStore, y navega a /(tabs)/home.
+// Resumen: Actualiza LoginProps y el botón "¿Olvidaste tu contraseña?" para usar onSwitchToRestorePassword en lugar de onSwitchToPasswordChange.
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { router } from "expo-router";
 import { stylesl } from "@/constants/global-styles";
-import * as SecureStore from "expo-secure-store";
 import { Controller, useForm } from "react-hook-form";
 import {
   Alert,
@@ -23,8 +21,25 @@ const loginSchema = z.object({
   password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
 });
 
-export default function LoginScreen() {
-  const [emailStatus, setEmailStatus] = useState<"idle" | "checking" | "registered" | "unregistered" | "invalid">("idle");
+export interface LoginPayload {
+  token: string;
+  data?: unknown;
+}
+
+interface LoginProps {
+  onSuccess: (payload: LoginPayload) => Promise<void> | void;
+  onSwitchToRegister: () => void;
+  onSwitchToRestorePassword: () => void;
+}
+
+export default function Login({
+  onSuccess,
+  onSwitchToRegister,
+  onSwitchToRestorePassword,
+}: LoginProps) {
+  const [emailStatus, setEmailStatus] = useState<
+    "idle" | "checking" | "registered" | "unregistered" | "invalid"
+  >("idle");
   const [emailFeedback, setEmailFeedback] = useState("");
 
   const {
@@ -78,7 +93,10 @@ export default function LoginScreen() {
 
   const onSubmit = async (data: any) => {
     if (emailStatus === "unregistered") {
-      Alert.alert("Correo no registrado", "No existe una cuenta asociada a ese correo electrónico.");
+      Alert.alert(
+        "Correo no registrado",
+        "No existe una cuenta asociada a ese correo electrónico."
+      );
       return;
     }
 
@@ -89,17 +107,17 @@ export default function LoginScreen() {
       });
 
       if (response.data.success && response.data.token) {
-        await SecureStore.setItemAsync("userToken", response.data.token);
-        if (response.data.data) {
-          await SecureStore.setItemAsync("userSession", JSON.stringify(response.data.data));
-        }
-        router.replace("/(tabs)/home");
+        await onSuccess({
+          token: response.data.token,
+          data: response.data.data,
+        });
       } else {
         Alert.alert("Error", response.data.message || "Credenciales incorrectas");
       }
     } catch (error: any) {
       console.error("Error during login:", error);
-      const errorMessage = error.response?.data?.message || "No se pudo conectar con el servidor";
+      const errorMessage =
+        error.response?.data?.message || "No se pudo conectar con el servidor";
       Alert.alert("Error de autenticación", errorMessage);
     }
   };
@@ -113,7 +131,10 @@ export default function LoginScreen() {
         name="email"
         render={({ field: { onChange, onBlur, value } }) => (
           <TextInput
-            style={[stylesl.input, (errors.email || emailStatus === "unregistered") && stylesl.inputError]}
+            style={[
+              stylesl.input,
+              (errors.email || emailStatus === "unregistered") && stylesl.inputError,
+            ]}
             placeholder="Correo electrónico"
             onBlur={onBlur}
             onChangeText={onChange}
@@ -153,21 +174,25 @@ export default function LoginScreen() {
         onPress={handleSubmit(onSubmit)}
         disabled={isSubmitting}
       >
-        <Text style={stylesl.buttonText}>{isSubmitting ? "Entrando..." : "Entrar"}</Text>
+        <Text style={stylesl.buttonText}>
+          {isSubmitting ? "Entrando..." : "Entrar"}
+        </Text>
       </TouchableOpacity>
 
       <TouchableOpacity
         style={stylesl.recoveryButton}
-        onPress={() => router.push("/passChange")}
+        onPress={onSwitchToRestorePassword}
       >
         <Text style={stylesl.recoveryButtonText}>¿Olvidaste tu contraseña?</Text>
       </TouchableOpacity>
 
       <TouchableOpacity
         style={stylesl.recoveryButton}
-        onPress={() => router.push("/register")}
+        onPress={onSwitchToRegister}
       >
-        <Text style={stylesl.recoveryButtonText}>¿No tienes una cuenta? Regístrate</Text>
+        <Text style={stylesl.recoveryButtonText}>
+          ¿No tienes una cuenta? Regístrate
+        </Text>
       </TouchableOpacity>
 
       <TestButton />

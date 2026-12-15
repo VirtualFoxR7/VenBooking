@@ -1,17 +1,11 @@
-export interface RoomData {
-    id: number;
-    room_number: string;
-    type: string;
-    quality: string;
-    image_url: string;
-    description: string;
-    price: number;
-    capacity: number;
-    inn_id: number;
-    status: number;
-    block: number;
-    image_url2?: string;
-    image_url3?: string;
-    image_url4?: string;
-    image_url5?: string;
+// Resumen: Extiende BaseResourceData para tipar los campos propios de una habitación en RoomData, usando el arreglo images heredado para la galería.
+import { BaseResourceData } from "./base-resource";
+
+export interface RoomData extends BaseResourceData {
+  room_number: string;
+  type: string;
+  quality: string;
+  price: number;
+  capacity: number;
+  inn_id: number;
 }

@@ -1,18 +1,34 @@
-// Resumen: Actualiza Tab para leer la sesión del usuario desde SecureStore y mostrar únicamente las posadas, habitaciones y vehículos registrados por el posadero actual, eliminando los listados generales.
 import { useEffect, useMemo, useState } from "react";
 import { Text } from "react-native";
 import { FlatList, ScrollView } from "react-native-gesture-handler";
 import * as SecureStore from "expo-secure-store";
-import InnElementMinimal from "@/components/inn/minimal";
-import RoomElementMinimal from "@/components/room/minimal";
-import VehicleElementMinimal from "@/components/vehicle/minimal";
+import { InnElement, RoomElement, VehicleElement } from "@/components/resources";
 import api from "@/services/axios";
+import { InnData } from "@/types/inn";
+import { RoomData } from "@/types/room";
+import { VehicleData } from "@/types/vehicle";
+
+interface SessionUser {
+  id?: number | string;
+  user_id?: number | string;
+  userId?: number | string;
+}
+
+interface StoredSession {
+  user?: SessionUser;
+}
+
+type OwnedResourceRecord = {
+  id: number | string;
+  user_id?: number | string;
+  inn_id?: number | string;
+};
 
 export default function Tab() {
   const [userId, setUserId] = useState<number | null>(null);
-  const [inns, setInns] = useState<any[]>([]);
-  const [rooms, setRooms] = useState<any[]>([]);
-  const [vehicles, setVehicles] = useState<any[]>([]);
+  const [inns, setInns] = useState<InnData[]>([]);
+  const [rooms, setRooms] = useState<RoomData[]>([]);
+  const [vehicles, setVehicles] = useState<VehicleData[]>([]);
 
   useEffect(() => {
     const fetchOwnerData = async () => {
@@ -21,7 +37,7 @@ export default function Tab() {
         let currentUserId: number | null = null;
 
         if (rawSession) {
-          const session = JSON.parse(rawSession);
+          const session = JSON.parse(rawSession) as StoredSession & SessionUser;
           const currentUser = session?.user || session;
           const resolvedId =
             currentUser?.id ?? currentUser?.user_id ?? currentUser?.userId;
@@ -44,40 +60,42 @@ export default function Tab() {
           api.get("/vehicles"),
         ]);
 
-        const allInns: any[] = Array.isArray(innsResponse.data?.data)
+        const allInns: InnData[] = Array.isArray(innsResponse.data?.data)
           ? innsResponse.data.data
           : Array.isArray(innsResponse.data)
             ? innsResponse.data
             : [];
 
-        const allRooms: any[] = Array.isArray(roomsResponse.data?.data)
+        const allRooms: RoomData[] = Array.isArray(roomsResponse.data?.data)
           ? roomsResponse.data.data
           : Array.isArray(roomsResponse.data)
             ? roomsResponse.data
             : [];
 
-        const allVehicles: any[] = Array.isArray(vehiclesResponse.data?.data)
+        const allVehicles: VehicleData[] = Array.isArray(vehiclesResponse.data?.data)
           ? vehiclesResponse.data.data
           : Array.isArray(vehiclesResponse.data)
             ? vehiclesResponse.data
             : [];
 
         const ownedInns = allInns.filter(
-          (item: any) => Number(item.user_id) === currentUserId
+          (item) => Number(item.user_id) === currentUserId
         );
-        const ownedInnIds = new Set(ownedInns.map((item: any) => Number(item.id)));
+        const ownedInnIds = new Set(ownedInns.map((item) => Number(item.id)));
 
-        const ownedRooms = allRooms.filter((item: any) =>
-          item.user_id !== undefined
-            ? Number(item.user_id) === currentUserId
-            : ownedInnIds.has(Number(item.inn_id))
-        );
+        const ownedRooms = allRooms.filter((item) => {
+          const record = item as RoomData & OwnedResourceRecord;
+          return record.user_id !== undefined
+            ? Number(record.user_id) === currentUserId
+            : ownedInnIds.has(Number(record.inn_id));
+        });
 
-        const ownedVehicles = allVehicles.filter((item: any) =>
-          item.user_id !== undefined
-            ? Number(item.user_id) === currentUserId
-            : ownedInnIds.has(Number(item.inn_id))
-        );
+        const ownedVehicles = allVehicles.filter((item) => {
+          const record = item as VehicleData & OwnedResourceRecord;
+          return record.user_id !== undefined
+            ? Number(record.user_id) === currentUserId
+            : ownedInnIds.has(Number(record.inn_id));
+        });
 
         setInns(ownedInns);
         setRooms(ownedRooms);
@@ -103,33 +121,33 @@ export default function Tab() {
       <Text>Mis Posadas</Text>
       <FlatList
         data={ownerInns}
-        keyExtractor={(item: any) => `inn-${item.id.toString()}`}
+        keyExtractor={(item) => `inn-${item.id.toString()}`}
         horizontal
         showsHorizontalScrollIndicator={false}
-        renderItem={({ item }: { item: any }) => (
-          <InnElementMinimal id={item.id.toString()} />
+        renderItem={({ item }) => (
+          <InnElement id={item.id.toString()} variant="minimal" />
         )}
       />
 
       <Text>Mis Habitaciones</Text>
       <FlatList
         data={ownerRooms}
-        keyExtractor={(item: any) => `room-${item.id.toString()}`}
+        keyExtractor={(item) => `room-${item.id.toString()}`}
         horizontal
         showsHorizontalScrollIndicator={false}
-        renderItem={({ item }: { item: any }) => (
-          <RoomElementMinimal id={item.id.toString()} />
+        renderItem={({ item }) => (
+          <RoomElement id={item.id.toString()} variant="minimal" />
         )}
       />
 
       <Text>Mis Vehículos</Text>
       <FlatList
         data={ownerVehicles}
-        keyExtractor={(item: any) => `vehicle-${item.id.toString()}`}
+        keyExtractor={(item) => `vehicle-${item.id.toString()}`}
         horizontal
         showsHorizontalScrollIndicator={false}
-        renderItem={({ item }: { item: any }) => (
-          <VehicleElementMinimal id={item.id.toString()} />
+        renderItem={({ item }) => (
+          <VehicleElement id={item.id.toString()} variant="minimal" />
         )}
       />
 
