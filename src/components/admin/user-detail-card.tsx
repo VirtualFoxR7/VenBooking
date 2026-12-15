@@ -1,3 +1,4 @@
+// Resumen: Agrega el callback opcional onOpenPasswordChange a UserDetailCardProps y renderiza el botón "Cambiar contraseña" en la fila de acciones del usuario.
 import { Pressable, Text, View } from "react-native";
 import { AdminStyles } from "@/constants/global-styles";
 import AdminFilterChips from "@/components/admin/admin-filter";
@@ -15,6 +16,7 @@ interface UserDetailCardProps {
   onClose: () => void;
   onResourceTypeFilterChange: (next: ResourceTypeFilter) => void;
   onToggleUserBlock: (user: any) => void;
+  onOpenPasswordChange?: (user: any) => void;
   onToggleResourceAvailability: (resource: any) => void;
   onToggleResourceBlock: (resource: any) => void;
 }
@@ -28,6 +30,7 @@ export default function UserDetailCard({
   onClose,
   onResourceTypeFilterChange,
   onToggleUserBlock,
+  onOpenPasswordChange,
   onToggleResourceAvailability,
   onToggleResourceBlock,
 }: UserDetailCardProps) {
@@ -53,6 +56,13 @@ export default function UserDetailCard({
           <Text style={isUserBlocked ? AdminStyles.actionText : AdminStyles.actionTextDark}>
             {isUserBlocked ? "Desbloquear usuario" : "Suspender usuario"}
           </Text>
+        </Pressable>
+        <Pressable
+          disabled={submitting}
+          onPress={() => onOpenPasswordChange?.(user)}
+          style={AdminStyles.primaryAction}
+        >
+          <Text style={AdminStyles.actionText}>Cambiar contraseña</Text>
         </Pressable>
         <Pressable onPress={onClose} style={AdminStyles.secondaryAction}>
           <Text style={AdminStyles.actionTextDark}>Cerrar ficha</Text>

@@ -1,4 +1,4 @@
-// Resumen: Formulario de inicio de sesión con validación Zod, comprobación de correo en /users/check-email y envío a /users/signin.
+// Resumen: Actualiza LoginProps y el botón "¿Olvidaste tu contraseña?" para usar onSwitchToRestorePassword en lugar de onSwitchToPasswordChange.
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { stylesl } from "@/constants/global-styles";
@@ -29,13 +29,13 @@ export interface LoginPayload {
 interface LoginProps {
   onSuccess: (payload: LoginPayload) => Promise<void> | void;
   onSwitchToRegister: () => void;
-  onSwitchToPasswordChange: () => void;
+  onSwitchToRestorePassword: () => void;
 }
 
 export default function Login({
   onSuccess,
   onSwitchToRegister,
-  onSwitchToPasswordChange,
+  onSwitchToRestorePassword,
 }: LoginProps) {
   const [emailStatus, setEmailStatus] = useState<
     "idle" | "checking" | "registered" | "unregistered" | "invalid"
@@ -181,7 +181,7 @@ export default function Login({
 
       <TouchableOpacity
         style={stylesl.recoveryButton}
-        onPress={onSwitchToPasswordChange}
+        onPress={onSwitchToRestorePassword}
       >
         <Text style={stylesl.recoveryButtonText}>¿Olvidaste tu contraseña?</Text>
       </TouchableOpacity>

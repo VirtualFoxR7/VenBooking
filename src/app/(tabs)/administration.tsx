@@ -1,4 +1,3 @@
-// Resumen: Añade estado y botón para mostrar Register en modo administrador dentro de Administración, y refresca usuarios y auditoría tras crear un usuario.
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
@@ -8,6 +7,7 @@ import ReservationsSection, { type ReservationStatusFilter } from "@/components/
 import UsersSection from "@/components/admin/users-section";
 import AuditSection from "@/components/admin/audit-section";
 import Register from "@/components/forms/auth/register";
+import PasswordChange from "@/components/forms/auth/password-change";
 import { type ResourceTypeFilter, useAdminQueries } from "@/hooks/use-admin-queries";
 import { useAdminMutations } from "@/hooks/use-admin-mutations";
 
@@ -30,6 +30,7 @@ export default function AdministrationScreen() {
   const [users, setUsers] = useState<any[]>([]);
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [selectedUser, setSelectedUser] = useState<any | null>(null);
+  const [passwordTargetUser, setPasswordTargetUser] = useState<any | null>(null);
   const [userResources, setUserResources] = useState<any[]>([]);
   const [resourceTypeFilter, setResourceTypeFilter] = useState<ResourceTypeFilter>("all");
 
@@ -100,7 +101,19 @@ export default function AdministrationScreen() {
 
   const handleUserCreated = useCallback(async () => {
     setShowCreateUserForm(false);
+    setPasswordTargetUser(null);
     setFeedback("Usuario registrado y auditoría actualizada.");
+    await Promise.all([loadUsers(roleFilter), loadAuditLogs()]);
+  }, [loadUsers, roleFilter, loadAuditLogs]);
+
+  const handleOpenPasswordChange = useCallback((targetUser: any) => {
+    setShowCreateUserForm(false);
+    setPasswordTargetUser(targetUser);
+  }, []);
+
+  const handlePasswordChangeSuccess = useCallback(async () => {
+    setPasswordTargetUser(null);
+    setFeedback("Contraseña del usuario actualizada y auditoría registrada.");
     await Promise.all([loadUsers(roleFilter), loadAuditLogs()]);
   }, [loadUsers, roleFilter, loadAuditLogs]);
 
@@ -119,7 +132,10 @@ export default function AdministrationScreen() {
             key={sec.key}
             onPress={() => {
               if (sec.clearUser) setSelectedUser(null);
-              if (sec.key !== "users") setShowCreateUserForm(false);
+              if (sec.key !== "users") {
+                setShowCreateUserForm(false);
+                setPasswordTargetUser(null);
+              }
               setActiveSection(sec.key);
             }}
             style={activeSection === sec.key ? PressableStyles.FilterChipsS : AdminStyles.secondaryAction}
@@ -134,6 +150,7 @@ export default function AdministrationScreen() {
           <Pressable
             onPress={() => {
               setSelectedUser(null);
+              setPasswordTargetUser(null);
               setShowCreateUserForm((prev) => !prev);
             }}
             style={showCreateUserForm ? PressableStyles.FilterChipsS : AdminStyles.secondaryAction}
@@ -168,7 +185,16 @@ export default function AdministrationScreen() {
           />
         )}
 
-        {activeSection === "users" && !showCreateUserForm && (
+        {activeSection === "users" && !showCreateUserForm && passwordTargetUser && (
+          <PasswordChange
+            isAdminMode
+            targetUser={passwordTargetUser}
+            onSuccess={handlePasswordChangeSuccess}
+            onCancel={() => setPasswordTargetUser(null)}
+          />
+        )}
+
+        {activeSection === "users" && !showCreateUserForm && !passwordTargetUser && (
           <UsersSection
             users={users}
             roleFilter={roleFilter}
@@ -181,6 +207,7 @@ export default function AdministrationScreen() {
             onSelectUser={setSelectedUser}
             onResourceTypeFilterChange={setResourceTypeFilter}
             onToggleUserBlock={toggleUserBlock}
+            onOpenPasswordChange={handleOpenPasswordChange}
             onToggleResourceAvailability={toggleResourceAvailability}
             onToggleResourceBlock={toggleResourceBlock}
           />

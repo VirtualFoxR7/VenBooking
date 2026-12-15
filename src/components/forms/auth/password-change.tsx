@@ -1,9 +1,8 @@
-// Resumen: Formulario de cambio de contraseña con validación Zod y actualización local de userData en SecureStore.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { styless } from "@/constants/global-styles";
 import * as SecureStore from "expo-secure-store";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, type Resolver } from "react-hook-form";
 import {
   ActivityIndicator,
   Alert,
@@ -14,57 +13,213 @@ import {
 } from "react-native";
 import * as z from "zod";
 
-const changePasswordSchema = z
-  .object({
-    currentPassword: z.string().min(1, "Debes ingresar tu contraseña actual"),
-    newPassword: z
-      .string()
-      .min(6, "La nueva contraseña debe tener al menos 6 caracteres"),
-    confirmPassword: z.string().min(6, "Debes confirmar la contraseña"),
-  })
-  .refine((data) => data.newPassword === data.confirmPassword, {
-    message: "Las contraseñas no coinciden",
-    path: ["confirmPassword"],
-  });
+const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL || "http://localhost:3000").replace(/\/+$/, "");
+
+interface PasswordChangeTargetUser {
+  id?: number | string;
+  email?: string;
+  first_name?: string;
+  last_name?: string;
+  profile_type?: string;
+}
 
 interface PasswordChangeProps {
   onSuccess: () => void;
   onCancel: () => void;
+  isAdminMode?: boolean;
+  targetUser?: PasswordChangeTargetUser | null;
+}
+
+interface PasswordChangeFormValues {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
+function extractRole(parsed: any): string | null {
+  if (!parsed || typeof parsed !== "object") return null;
+  const candidate =
+    parsed.profile_type ??
+    parsed.profileType ??
+    parsed.role ??
+    parsed.user_type ??
+    parsed.userType ??
+    parsed.user?.profile_type ??
+    parsed.user?.profileType ??
+    parsed.user?.role ??
+    parsed.user?.user_type ??
+    parsed.user?.userType ??
+    parsed.data?.profile_type ??
+    parsed.data?.profileType ??
+    parsed.data?.role ??
+    parsed.data?.user?.profile_type ??
+    parsed.data?.user?.profileType ??
+    parsed.data?.user?.role ??
+    null;
+
+  return typeof candidate === "string" && candidate.trim() !== ""
+    ? candidate.trim().toLowerCase()
+    : null;
+}
+
+function buildPasswordChangeSchema(hideCurrentPassword: boolean) {
+  return z
+    .object({
+      currentPassword: hideCurrentPassword
+        ? z.string()
+        : z.string().min(1, "Debes ingresar tu contraseña actual"),
+      newPassword: z
+        .string()
+        .min(6, "La nueva contraseña debe tener al menos 6 caracteres"),
+      confirmPassword: z.string().min(6, "Debes confirmar la contraseña"),
+    })
+    .refine((data) => data.newPassword === data.confirmPassword, {
+      message: "Las contraseñas no coinciden",
+      path: ["confirmPassword"],
+    });
 }
 
 export default function PasswordChange({
   onSuccess,
   onCancel,
+  isAdminMode = false,
+  targetUser = null,
 }: PasswordChangeProps) {
   const [loading, setLoading] = useState(false);
+  const [sessionRole, setSessionRole] = useState<string | null>(null);
+  const [roleLoaded, setRoleLoaded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadSessionRole = async () => {
+      try {
+        const storedData =
+          (await SecureStore.getItemAsync("userData")) ||
+          (await SecureStore.getItemAsync("user"));
+        if (!active) return;
+
+        if (!storedData) {
+          setSessionRole(null);
+          setRoleLoaded(true);
+          return;
+        }
+
+        const parsed = JSON.parse(storedData);
+        setSessionRole(extractRole(parsed));
+      } catch {
+        if (active) setSessionRole(null);
+      } finally {
+        if (active) setRoleLoaded(true);
+      }
+    };
+
+    loadSessionRole();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const targetUserId = targetUser?.id;
+  const hasValidTargetUser =
+    targetUserId !== undefined &&
+    targetUserId !== null &&
+    String(targetUserId).trim() !== "";
+
+  const isConfirmedAdmin = sessionRole === "administrador";
+  const isNonAdminUser = roleLoaded && sessionRole !== null && sessionRole !== "administrador";
+  const isAdminChangingTargetUser =
+    Boolean(isAdminMode) && hasValidTargetUser && (isConfirmedAdmin || !isNonAdminUser);
+
+  const schema = buildPasswordChangeSchema(isAdminChangingTargetUser);
+  const resolver = zodResolver(schema) as Resolver<PasswordChangeFormValues>;
 
   const {
     control,
     handleSubmit,
     formState: { errors },
     reset,
-  } = useForm({
-    resolver: zodResolver(changePasswordSchema),
+  } = useForm<PasswordChangeFormValues>({
+    resolver,
+    defaultValues: {
+      currentPassword: "",
+      newPassword: "",
+      confirmPassword: "",
+    },
   });
 
-  const onSubmit = async (data: any) => {
+  useEffect(() => {
+    reset({
+      currentPassword: "",
+      newPassword: "",
+      confirmPassword: "",
+    });
+  }, [isAdminChangingTargetUser, targetUserId, reset]);
+
+  const onSubmit = async (data: PasswordChangeFormValues) => {
     setLoading(true);
     try {
-      const storedData = await SecureStore.getItemAsync("userData");
+      const token =
+        (await SecureStore.getItemAsync("userToken")) ||
+        (await SecureStore.getItemAsync("authToken")) ||
+        (await SecureStore.getItemAsync("token"));
 
-      if (storedData) {
-        const user = JSON.parse(storedData);
+      if (!token) {
+        Alert.alert("Sesión expirada", "Inicia sesión nuevamente para cambiar tu contraseña.");
+        return;
+      }
 
-        if (data.currentPassword !== user.password) {
-          Alert.alert("Error", "La contraseña actual no es correcta.");
-          setLoading(false);
-          return;
+      const endpoint = isAdminChangingTargetUser
+        ? `${API_BASE_URL}/api/admin/users/change-password`
+        : `${API_BASE_URL}/api/users/change-password`;
+
+      const payload = isAdminChangingTargetUser
+        ? {
+            targetUserId,
+            newPassword: data.newPassword,
+          }
+        : {
+            currentPassword: data.currentPassword,
+            newPassword: data.newPassword,
+          };
+
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok || result?.success === false) {
+        Alert.alert(
+          "Error",
+          result?.message || result?.error || `No se pudo actualizar la contraseña (HTTP ${response.status}).`
+        );
+        return;
+      }
+
+      if (!isAdminChangingTargetUser) {
+        const storedData = await SecureStore.getItemAsync("userData");
+        if (storedData) {
+          const parsedUser = JSON.parse(storedData);
+          if ("password" in parsedUser) {
+            delete parsedUser.password;
+            await SecureStore.setItemAsync("userData", JSON.stringify(parsedUser));
+          }
         }
+      }
 
-        user.password = data.newPassword;
-        await SecureStore.setItemAsync("userData", JSON.stringify(user));
-
-        Alert.alert("Éxito", "Contraseña actualizada correctamente.", [
+      Alert.alert(
+        "Éxito",
+        result?.message ||
+          (isAdminChangingTargetUser
+            ? "Contraseña del usuario actualizada correctamente."
+            : "Contraseña actualizada correctamente."),
+        [
           {
             text: "OK",
             onPress: () => {
@@ -72,42 +227,53 @@ export default function PasswordChange({
               onSuccess();
             },
           },
-        ]);
-      } else {
-        Alert.alert("Error", "No se encontraron datos del usuario.");
-      }
+        ]
+      );
     } catch (e) {
       console.error(e);
-      Alert.alert("Error", "Ocurrió un problema al cambiar la contraseña.");
+      Alert.alert("Error", "Ocurrió un problema al conectar con el servidor.");
     } finally {
       setLoading(false);
     }
   };
 
+  const targetLabel = targetUser?.email || (hasValidTargetUser ? `ID #${targetUserId}` : "");
+  const showCurrentPasswordField = !isAdminChangingTargetUser;
+
   return (
     <View style={styless.container}>
-      <Text style={styless.title}>Cambiar Contraseña</Text>
+      <Text style={styless.title}>
+        {isAdminChangingTargetUser ? "Cambiar Contraseña de Usuario" : "Cambiar Contraseña"}
+      </Text>
 
-      <Controller
-        control={control}
-        name="currentPassword"
-        render={({ field: { onChange, onBlur, value } }) => (
-          <TextInput
-            style={[
-              styless.input,
-              errors.currentPassword && styless.inputError,
-            ]}
-            placeholder="Contraseña actual"
-            onBlur={onBlur}
-            onChangeText={onChange}
-            value={value}
-            secureTextEntry
+      {isAdminChangingTargetUser && targetLabel ? (
+        <Text style={styless.errorText}>Usuario objetivo: {targetLabel}</Text>
+      ) : null}
+
+      {showCurrentPasswordField ? (
+        <>
+          <Controller
+            control={control}
+            name="currentPassword"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <TextInput
+                style={[
+                  styless.input,
+                  errors.currentPassword && styless.inputError,
+                ]}
+                placeholder="Contraseña actual"
+                onBlur={onBlur}
+                onChangeText={onChange}
+                value={value}
+                secureTextEntry
+              />
+            )}
           />
-        )}
-      />
-      {errors.currentPassword && (
-        <Text style={styless.errorText}>{errors.currentPassword.message}</Text>
-      )}
+          {errors.currentPassword ? (
+            <Text style={styless.errorText}>{errors.currentPassword.message}</Text>
+          ) : null}
+        </>
+      ) : null}
 
       <Controller
         control={control}
@@ -123,30 +289,30 @@ export default function PasswordChange({
           />
         )}
       />
-      {errors.newPassword && (
+      {errors.newPassword ? (
         <Text style={styless.errorText}>{errors.newPassword.message}</Text>
-      )}
+      ) : null}
 
       <Controller
         control={control}
         name="confirmPassword"
         render={({ field: { onChange, onBlur, value } }) => (
-            <TextInput
-              style={[
-                styless.input,
-                errors.confirmPassword && styless.inputError,
-              ]}
-              placeholder="Confirmar nueva contraseña"
-              onBlur={onBlur}
-              onChangeText={onChange}
-              value={value}
-              secureTextEntry
-            />
+          <TextInput
+            style={[
+              styless.input,
+              errors.confirmPassword && styless.inputError,
+            ]}
+            placeholder="Confirmar nueva contraseña"
+            onBlur={onBlur}
+            onChangeText={onChange}
+            value={value}
+            secureTextEntry
+          />
         )}
       />
-      {errors.confirmPassword && (
+      {errors.confirmPassword ? (
         <Text style={styless.errorText}>{errors.confirmPassword.message}</Text>
-      )}
+      ) : null}
 
       <TouchableOpacity
         style={[styless.button, loading && styless.buttonDisabled]}

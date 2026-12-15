@@ -1,13 +1,12 @@
-// Resumen: Pantalla única que alterna entre Login, Register y PasswordChange sin cambiar de ruta para login y registro.
 import { useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import Login, { type LoginPayload } from "@/components/forms/auth/login";
 import Register from "@/components/forms/auth/register";
-import PasswordChange from "@/components/forms/auth/password-change";
+import RestorePassword from "@/components/forms/auth/restore-password";
 
-type AuthView = "login" | "register" | "password-change";
+type AuthView = "login" | "register" | "restore-password";
 
 export default function AuthScreen() {
   const [view, setView] = useState<AuthView>("login");
@@ -26,7 +25,7 @@ export default function AuthScreen() {
         <Login
           onSuccess={handleLoginSuccess}
           onSwitchToRegister={() => setView("register")}
-          onSwitchToPasswordChange={() => setView("password-change")}
+          onSwitchToRestorePassword={() => setView("restore-password")}
         />
       )}
 
@@ -37,10 +36,10 @@ export default function AuthScreen() {
         />
       )}
 
-      {view === "password-change" && (
-        <PasswordChange
+      {view === "restore-password" && (
+        <RestorePassword
           onSuccess={() => setView("login")}
-          onCancel={() => setView("login")}
+          onBack={() => setView("login")}
         />
       )}
     </View>

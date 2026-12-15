@@ -19,6 +19,7 @@ interface UsersSectionProps {
   onSelectUser: (user: any | null) => void;
   onResourceTypeFilterChange: (next: ResourceTypeFilter) => void;
   onToggleUserBlock: (user: any) => void;
+  onOpenPasswordChange?: (user: any) => void;
   onToggleResourceAvailability: (resource: any) => void;
   onToggleResourceBlock: (resource: any) => void;
 }
@@ -35,6 +36,7 @@ export default function UsersSection({
   onSelectUser,
   onResourceTypeFilterChange,
   onToggleUserBlock,
+  onOpenPasswordChange,
   onToggleResourceAvailability,
   onToggleResourceBlock,
 }: UsersSectionProps) {
@@ -52,6 +54,7 @@ export default function UsersSection({
           onClose={() => onSelectUser(null)}
           onResourceTypeFilterChange={onResourceTypeFilterChange}
           onToggleUserBlock={onToggleUserBlock}
+          onOpenPasswordChange={onOpenPasswordChange}
           onToggleResourceAvailability={onToggleResourceAvailability}
           onToggleResourceBlock={onToggleResourceBlock}
         />

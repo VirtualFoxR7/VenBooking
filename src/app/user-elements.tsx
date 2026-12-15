@@ -279,7 +279,7 @@ export default function UserElementsScreen() {
                 <Text style={{ textAlign: "center", marginBottom: 12 }}>
                     No se encontró una sesión activa de posadero.
                 </Text>
-                <TouchableOpacity style={stylesl.button} onPress={() => router.replace("/login")}>
+                <TouchableOpacity style={stylesl.button} onPress={() => router.replace("/auth-screen")}>
                     <Text style={stylesl.buttonText}>Ir a iniciar sesión</Text>
                 </TouchableOpacity>
             </View>

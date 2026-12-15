@@ -1,5 +1,5 @@
-// Resumen: Actualiza Profile para habilitar la navegación hacia Administración en el rol administrador y normalizar la comprobación de roles conservando estilos y opciones actuales.
 import { ProfileStyle } from "@/constants/global-styles";
+import PasswordChange from "@/components/forms/auth/password-change";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
@@ -22,6 +22,7 @@ interface UserSession {
 const Profile = () => {
   const [userData, setUserData] = useState<UserSession | null>(null);
   const [cargando, setCargando] = useState(true);
+  const [showPasswordChange, setShowPasswordChange] = useState(false);
 
   useEffect(() => {
     async function loadData() {
@@ -43,10 +44,19 @@ const Profile = () => {
     return <ActivityIndicator />;
   }
 
+  if (showPasswordChange) {
+    return (
+      <PasswordChange
+        onSuccess={() => setShowPasswordChange(false)}
+        onCancel={() => setShowPasswordChange(false)}
+      />
+    );
+  }
+
   const handleLogout = async () => {
     await SecureStore.deleteItemAsync("userToken");
     await SecureStore.deleteItemAsync("userSession");
-    router.replace("/login");
+    router.replace("/auth-screen");
   };
 
   const fullName = [userData?.first_name, userData?.last_name]
@@ -136,6 +146,13 @@ const Profile = () => {
             <Text style={ProfileStyle.GeneralText}>Panel de Administración</Text>
           </Pressable>
         )}
+
+        <Pressable
+          style={ProfileStyle.pressable}
+          onPress={() => setShowPasswordChange(true)}
+        >
+          <Text style={ProfileStyle.GeneralText}>Cambiar Contraseña</Text>
+        </Pressable>
 
         <Pressable style={ProfileStyle.pressable} onPress={handleLogout}>
           <Text style={ProfileStyle.GeneralText}>Log Out</Text>
