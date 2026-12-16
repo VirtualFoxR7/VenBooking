@@ -1349,6 +1349,165 @@ export const AdminStyles = StyleSheet.create({
 });
 
 // Formularios y variantes heredadas
+
+export const FormStyles = StyleSheet.create({
+  keyboardAvoid: {
+    flex: 1,
+  },
+    screenWrapper: {
+      flex: 1,
+      backgroundColor: Colors.backgroundElement,
+      justifyContent: "center",
+      paddingHorizontal: SPACING.lg,
+      paddingVertical: SPACING.xl,
+    },
+  backgroundImage: {
+    ...StyleSheet.absoluteFill,
+    width: "100%",
+    height: "100%",
+  },
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: "center",
+  },
+  container: {
+      backgroundColor: Colors.background,
+      borderColor: Colors.border,
+      borderWidth: LAYOUT.borderWidthThin,
+      borderRadius: RADIUS.lg,
+      paddingHorizontal: SPACING.lg,
+      paddingVertical: SPACING.lg,
+      gap: SPACING.sm,
+    },
+  title: {
+    fontFamily: FONTS.bold,
+    fontSize: LAYOUT.headingLg,
+    color: Colors.primary,
+    marginBottom: SPACING.sm,
+  },
+  fieldLabel: {
+    fontFamily: FONTS.semiBold,
+    fontSize: LAYOUT.bodySm,
+    color: Colors.primary,
+    marginTop: SPACING.xs,
+  },
+  input: {
+    backgroundColor: Colors.backgroundElement,
+    borderColor: Colors.border,
+    borderWidth: LAYOUT.borderWidthThin,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    fontFamily: FONTS.regular,
+    fontSize: LAYOUT.bodySm,
+    color: Colors.text,
+  },
+  inputError: {
+    borderColor: Colors.error,
+  },
+  infoText: {
+    fontFamily: FONTS.semiBold,
+    fontSize: LAYOUT.caption,
+    color: Colors.textSecondary,
+  },
+  errorText: {
+    fontFamily: FONTS.semiBold,
+    fontSize: LAYOUT.caption,
+    color: Colors.error,
+    marginTop: -SPACING.xs / 2,
+  },
+  feedbackChecking: {
+    fontFamily: FONTS.semiBold,
+    fontSize: LAYOUT.caption,
+    color: Colors.textSecondary,
+    marginTop: -SPACING.xs / 2,
+  },
+  feedbackAvailable: {
+    fontFamily: FONTS.semiBold,
+    fontSize: LAYOUT.caption,
+    color: Colors.primary,
+    marginTop: -SPACING.xs / 2,
+  },
+  feedbackError: {
+    fontFamily: FONTS.semiBold,
+    fontSize: LAYOUT.caption,
+    color: Colors.error,
+    marginTop: -SPACING.xs / 2,
+  },
+  button: {
+    backgroundColor: Colors.secondary,
+    borderRadius: RADIUS.md,
+    paddingVertical: SPACING.md,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: SPACING.xs,
+  },
+  buttonDisabled: {
+    opacity: 0.7,
+  },
+  buttonText: {
+    fontFamily: FONTS.bold,
+    fontSize: LAYOUT.bodySm,
+    color: Colors.onPrimary,
+  },
+  recoveryButton: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: SPACING.xs,
+  },
+  recoveryButtonText: {
+    fontFamily: FONTS.semiBold,
+    fontSize: LAYOUT.caption,
+    color: Colors.primary,
+  },
+  cancelButton: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: SPACING.xs,
+    marginTop: SPACING.xs / 2,
+  },
+  cancelButtonText: {
+    fontFamily: FONTS.semiBold,
+    fontSize: LAYOUT.bodySm,
+    color: Colors.error,
+  },
+  roleRow: {
+    flexDirection: "row",
+    gap: SPACING.xs,
+    marginBottom: SPACING.xs,
+  },
+  roleOption: {
+    flex: 1,
+    backgroundColor: Colors.backgroundElement,
+    borderColor: Colors.border,
+    borderWidth: LAYOUT.borderWidthThin,
+    borderRadius: RADIUS.md,
+    paddingVertical: SPACING.sm,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  roleOptionActive: {
+    flex: 1,
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+    borderWidth: LAYOUT.borderWidthThin,
+    borderRadius: RADIUS.md,
+    paddingVertical: SPACING.sm,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  roleOptionText: {
+    fontFamily: FONTS.semiBold,
+    fontSize: LAYOUT.caption,
+    color: Colors.primary,
+  },
+  roleOptionTextActive: {
+    fontFamily: FONTS.bold,
+    fontSize: LAYOUT.caption,
+    color: Colors.onPrimary,
+  },
+});
+
 export const styles = StyleSheet.create({
   boton: {
     backgroundColor: Colors.secondary,

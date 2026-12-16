@@ -1,7 +1,6 @@
-// Resumen: Define explícitamente ProfileType y RegisterFormValues y valida el rol permitido en refine para evitar comparaciones sin superposición con "administrador".
 import { useEffect, useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { stylesl } from "@/constants/global-styles";
+import { FormStyles } from "@/constants/global-styles";
 import { Controller, useForm } from "react-hook-form";
 import {
   Alert,
@@ -28,6 +27,12 @@ type RegisterFormValues = {
   confirm_password: string;
   profile_type: ProfileType;
 };
+
+const ROLE_OPTIONS: { key: ProfileType; label: string; adminOnly?: boolean }[] = [
+  { key: "turista", label: "Turista" },
+  { key: "posadero", label: "Posadero" },
+  { key: "administrador", label: "Admin", adminOnly: true },
+];
 
 const buildSignUpSchema = (allowAdminRole: boolean) =>
   z
@@ -188,28 +193,27 @@ export default function Register({
 
   const isEmailBlocked = !bypassEmailChecks && emailStatus === "taken";
 
-  const feedbackColor =
+  const feedbackStyle =
     emailStatus === "available"
-      ? "#2e7d32"
+      ? FormStyles.feedbackAvailable
       : emailStatus === "checking"
-        ? "#555"
-        : "#c62828";
+        ? FormStyles.feedbackChecking
+        : FormStyles.feedbackError;
+
+  const visibleRoles = ROLE_OPTIONS.filter((opt) => !opt.adminOnly || isAdminMode);
 
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1 }}
+      style={FormStyles.keyboardAvoid}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
     >
       <ScrollView
-        contentContainerStyle={[
-          stylesl.container,
-          { flexGrow: 1, justifyContent: "center" },
-        ]}
+        contentContainerStyle={[FormStyles.container, FormStyles.scrollContent]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Text style={stylesl.title}>
+        <Text style={FormStyles.title}>
           {isAdminMode ? "Registrar Usuario" : "Crear Cuenta"}
         </Text>
 
@@ -218,7 +222,7 @@ export default function Register({
           name="first_name"
           render={({ field: { onChange, onBlur, value } }) => (
             <TextInput
-              style={[stylesl.input, errors.first_name && stylesl.inputError]}
+              style={[FormStyles.input, errors.first_name && FormStyles.inputError]}
               placeholder="Nombre"
               onBlur={onBlur}
               onChangeText={onChange}
@@ -227,7 +231,7 @@ export default function Register({
           )}
         />
         {errors.first_name && (
-          <Text style={stylesl.errorText}>{errors.first_name.message}</Text>
+          <Text style={FormStyles.errorText}>{errors.first_name.message}</Text>
         )}
 
         <Controller
@@ -235,7 +239,7 @@ export default function Register({
           name="last_name"
           render={({ field: { onChange, onBlur, value } }) => (
             <TextInput
-              style={[stylesl.input, errors.last_name && stylesl.inputError]}
+              style={[FormStyles.input, errors.last_name && FormStyles.inputError]}
               placeholder="Apellido"
               onBlur={onBlur}
               onChangeText={onChange}
@@ -244,7 +248,7 @@ export default function Register({
           )}
         />
         {errors.last_name && (
-          <Text style={stylesl.errorText}>{errors.last_name.message}</Text>
+          <Text style={FormStyles.errorText}>{errors.last_name.message}</Text>
         )}
 
         <Controller
@@ -253,8 +257,8 @@ export default function Register({
           render={({ field: { onChange, onBlur, value } }) => (
             <TextInput
               style={[
-                stylesl.input,
-                (errors.email || isEmailBlocked) && stylesl.inputError,
+                FormStyles.input,
+                (errors.email || isEmailBlocked) && FormStyles.inputError,
               ]}
               placeholder="Correo electrónico"
               onBlur={onBlur}
@@ -266,12 +270,10 @@ export default function Register({
           )}
         />
         {errors.email && (
-          <Text style={stylesl.errorText}>{errors.email.message}</Text>
+          <Text style={FormStyles.errorText}>{errors.email.message}</Text>
         )}
         {!bypassEmailChecks && !errors.email && Boolean(emailFeedback) && (
-          <Text style={{ color: feedbackColor, fontSize: 12, marginBottom: 8 }}>
-            {emailFeedback}
-          </Text>
+          <Text style={feedbackStyle}>{emailFeedback}</Text>
         )}
 
         <Controller
@@ -279,7 +281,7 @@ export default function Register({
           name="password"
           render={({ field: { onChange, onBlur, value } }) => (
             <TextInput
-              style={[stylesl.input, errors.password && stylesl.inputError]}
+              style={[FormStyles.input, errors.password && FormStyles.inputError]}
               placeholder="Contraseña"
               onBlur={onBlur}
               onChangeText={onChange}
@@ -289,7 +291,7 @@ export default function Register({
           )}
         />
         {errors.password && (
-          <Text style={stylesl.errorText}>{errors.password.message}</Text>
+          <Text style={FormStyles.errorText}>{errors.password.message}</Text>
         )}
 
         <Controller
@@ -298,8 +300,8 @@ export default function Register({
           render={({ field: { onChange, onBlur, value } }) => (
             <TextInput
               style={[
-                stylesl.input,
-                errors.confirm_password && stylesl.inputError,
+                FormStyles.input,
+                errors.confirm_password && FormStyles.inputError,
               ]}
               placeholder="Confirmar Contraseña"
               onBlur={onBlur}
@@ -310,94 +312,61 @@ export default function Register({
           )}
         />
         {errors.confirm_password && (
-          <Text style={stylesl.errorText}>{errors.confirm_password.message}</Text>
+          <Text style={FormStyles.errorText}>{errors.confirm_password.message}</Text>
         )}
 
-        <Text style={{ marginVertical: 8, fontWeight: "600", color: "#333" }}>
-          Tipo de Usuario:
-        </Text>
+        <Text style={FormStyles.fieldLabel}>Tipo de Usuario:</Text>
         <Controller
           control={control}
           name="profile_type"
           render={({ field: { onChange, value } }) => (
-            <View
-              style={{
-                flexDirection: "row",
-                justifyContent: "space-between",
-                marginBottom: 12,
-              }}
-            >
-              <TouchableOpacity
-                style={[
-                  stylesl.button,
-                  {
-                    flex: 1,
-                    marginRight: 4,
-                    backgroundColor: value === "turista" ? "#007AFF" : "#ccc",
-                  },
-                ]}
-                onPress={() => onChange("turista")}
-              >
-                <Text style={stylesl.buttonText}>Turista</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  stylesl.button,
-                  {
-                    flex: 1,
-                    marginHorizontal: isAdminMode ? 4 : 0,
-                    marginLeft: isAdminMode ? 4 : 6,
-                    backgroundColor: value === "posadero" ? "#007AFF" : "#ccc",
-                  },
-                ]}
-                onPress={() => onChange("posadero")}
-              >
-                <Text style={stylesl.buttonText}>Posadero</Text>
-              </TouchableOpacity>
-
-              {isAdminMode && (
-                <TouchableOpacity
-                  style={[
-                    stylesl.button,
-                    {
-                      flex: 1,
-                      marginLeft: 4,
-                      backgroundColor:
-                        value === "administrador" ? "#007AFF" : "#ccc",
-                    },
-                  ]}
-                  onPress={() => onChange("administrador")}
-                >
-                  <Text style={stylesl.buttonText}>Admin</Text>
-                </TouchableOpacity>
-              )}
+            <View style={FormStyles.roleRow}>
+              {visibleRoles.map((opt) => {
+                const active = value === opt.key;
+                return (
+                  <TouchableOpacity
+                    key={opt.key}
+                    style={active ? FormStyles.roleOptionActive : FormStyles.roleOption}
+                    onPress={() => onChange(opt.key)}
+                  >
+                    <Text
+                      style={
+                        active
+                          ? FormStyles.roleOptionTextActive
+                          : FormStyles.roleOptionText
+                      }
+                    >
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
           )}
         />
         {errors.profile_type && (
-          <Text style={stylesl.errorText}>{errors.profile_type.message}</Text>
+          <Text style={FormStyles.errorText}>{errors.profile_type.message}</Text>
         )}
 
         <TouchableOpacity
           style={[
-            stylesl.button,
-            (isSubmitting || isEmailBlocked) && { opacity: 0.7 },
+            FormStyles.button,
+            (isSubmitting || isEmailBlocked) && FormStyles.buttonDisabled,
           ]}
           onPress={handleSubmit(onSubmit)}
           disabled={isSubmitting || isEmailBlocked}
         >
-          <Text style={stylesl.buttonText}>
+          <Text style={FormStyles.buttonText}>
             {isSubmitting ? "Registrando..." : "Registrarse"}
           </Text>
         </TouchableOpacity>
 
         {!isAdminMode && onSwitchToLogin && (
           <TouchableOpacity
-            style={stylesl.recoveryButton}
+            style={FormStyles.recoveryButton}
             onPress={onSwitchToLogin}
           >
-            <Text style={stylesl.recoveryButtonText}>
+            <Text style={FormStyles.recoveryButtonText}>
               ¿Ya tienes una cuenta? Inicia sesión
             </Text>
           </TouchableOpacity>

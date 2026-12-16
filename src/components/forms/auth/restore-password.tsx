@@ -1,6 +1,8 @@
+// Resumen: Migra RestorePassword a FormStyles reutilizable y reemplaza el color blanco fijo del indicador de carga por Colors.onPrimary.
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { styless } from "@/constants/global-styles";
+import { Colors } from "@/constants/colors";
+import { FormStyles } from "@/constants/global-styles";
 import { useRouter } from "expo-router";
 import { Controller, useForm } from "react-hook-form";
 import {
@@ -110,15 +112,15 @@ export default function RestorePassword({
   };
 
   return (
-    <View style={styless.container}>
-      <Text style={styless.title}>Recuperar Contraseña</Text>
+    <View style={FormStyles.container}>
+      <Text style={FormStyles.title}>Recuperar Contraseña</Text>
 
       <Controller
         control={control}
         name="email"
         render={({ field: { onChange, onBlur, value } }) => (
           <TextInput
-            style={[styless.input, errors.email && styless.inputError]}
+            style={[FormStyles.input, errors.email && FormStyles.inputError]}
             placeholder="Correo electrónico"
             keyboardType="email-address"
             autoCapitalize="none"
@@ -130,23 +132,23 @@ export default function RestorePassword({
         )}
       />
       {errors.email && (
-        <Text style={styless.errorText}>{errors.email.message}</Text>
+        <Text style={FormStyles.errorText}>{errors.email.message}</Text>
       )}
 
       <TouchableOpacity
-        style={[styless.button, loading && styless.buttonDisabled]}
+        style={[FormStyles.button, loading && FormStyles.buttonDisabled]}
         onPress={handleSubmit(onSubmit)}
         disabled={loading}
       >
         {loading ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={Colors.onPrimary} />
         ) : (
-          <Text style={styless.buttonText}>Enviar Clave Temporal</Text>
+          <Text style={FormStyles.buttonText}>Enviar Clave Temporal</Text>
         )}
       </TouchableOpacity>
 
-      <TouchableOpacity style={styless.cancelButton} onPress={handleBack} disabled={loading}>
-        <Text style={styless.cancelButtonText}>Volver a iniciar sesión</Text>
+      <TouchableOpacity style={FormStyles.cancelButton} onPress={handleBack} disabled={loading}>
+        <Text style={FormStyles.cancelButtonText}>Volver a iniciar sesión</Text>
       </TouchableOpacity>
     </View>
   );

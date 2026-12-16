@@ -1,7 +1,9 @@
+// Resumen: Renderiza AuthScreen centrado sobre el color sólido de screenWrapper con las vistas de autenticación activas.
 import { useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
+import { FormStyles } from "@/constants/global-styles";
 import Login, { type LoginPayload } from "@/components/forms/auth/login";
 import Register from "@/components/forms/auth/register";
 import RestorePassword from "@/components/forms/auth/restore-password";
@@ -20,7 +22,7 @@ export default function AuthScreen() {
   };
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={[FormStyles.keyboardAvoid, FormStyles.screenWrapper]}>
       {view === "login" && (
         <Login
           onSuccess={handleLoginSuccess}

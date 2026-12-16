@@ -1,7 +1,6 @@
-// Resumen: Actualiza LoginProps y el botón "¿Olvidaste tu contraseña?" para usar onSwitchToRestorePassword en lugar de onSwitchToPasswordChange.
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { stylesl } from "@/constants/global-styles";
+import { FormStyles } from "@/constants/global-styles";
 import { Controller, useForm } from "react-hook-form";
 import {
   Alert,
@@ -123,8 +122,8 @@ export default function Login({
   };
 
   return (
-    <View style={stylesl.container}>
-      <Text style={stylesl.title}>Iniciar Sesión</Text>
+    <View style={FormStyles.container}>
+      <Text style={FormStyles.title}>Iniciar Sesión</Text>
 
       <Controller
         control={control}
@@ -132,8 +131,8 @@ export default function Login({
         render={({ field: { onChange, onBlur, value } }) => (
           <TextInput
             style={[
-              stylesl.input,
-              (errors.email || emailStatus === "unregistered") && stylesl.inputError,
+              FormStyles.input,
+              (errors.email || emailStatus === "unregistered") && FormStyles.inputError,
             ]}
             placeholder="Correo electrónico"
             onBlur={onBlur}
@@ -145,10 +144,10 @@ export default function Login({
         )}
       />
       {errors.email && (
-        <Text style={stylesl.errorText}>{errors.email.message}</Text>
+        <Text style={FormStyles.errorText}>{errors.email.message}</Text>
       )}
       {!errors.email && Boolean(emailFeedback) && (
-        <Text style={stylesl.errorText}>{emailFeedback}</Text>
+        <Text style={FormStyles.errorText}>{emailFeedback}</Text>
       )}
 
       <Controller
@@ -156,7 +155,7 @@ export default function Login({
         name="password"
         render={({ field: { onChange, onBlur, value } }) => (
           <TextInput
-            style={[stylesl.input, errors.password && stylesl.inputError]}
+            style={[FormStyles.input, errors.password && FormStyles.inputError]}
             placeholder="Contraseña"
             onBlur={onBlur}
             onChangeText={onChange}
@@ -166,31 +165,31 @@ export default function Login({
         )}
       />
       {errors.password && (
-        <Text style={stylesl.errorText}>{errors.password.message}</Text>
+        <Text style={FormStyles.errorText}>{errors.password.message}</Text>
       )}
 
       <TouchableOpacity
-        style={[stylesl.button, isSubmitting && { opacity: 0.7 }]}
+        style={[FormStyles.button, isSubmitting && FormStyles.buttonDisabled]}
         onPress={handleSubmit(onSubmit)}
         disabled={isSubmitting}
       >
-        <Text style={stylesl.buttonText}>
+        <Text style={FormStyles.buttonText}>
           {isSubmitting ? "Entrando..." : "Entrar"}
         </Text>
       </TouchableOpacity>
 
       <TouchableOpacity
-        style={stylesl.recoveryButton}
+        style={FormStyles.recoveryButton}
         onPress={onSwitchToRestorePassword}
       >
-        <Text style={stylesl.recoveryButtonText}>¿Olvidaste tu contraseña?</Text>
+        <Text style={FormStyles.recoveryButtonText}>¿Olvidaste tu contraseña?</Text>
       </TouchableOpacity>
 
       <TouchableOpacity
-        style={stylesl.recoveryButton}
+        style={FormStyles.recoveryButton}
         onPress={onSwitchToRegister}
       >
-        <Text style={stylesl.recoveryButtonText}>
+        <Text style={FormStyles.recoveryButtonText}>
           ¿No tienes una cuenta? Regístrate
         </Text>
       </TouchableOpacity>
