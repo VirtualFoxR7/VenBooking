@@ -1,7 +1,15 @@
-// Resumen: Integra ReserveButton en InnDetails para enviar a la pantalla de reservación con assetType="inn" y los datos de la posada.
-import { DetailsStyles, stylesl } from "@/constants/global-styles";
+import { AdminStyles, DetailsStyles, FormStyles } from "@/constants/global-styles";
+import { Colors } from "@/constants/colors";
+import { SPACING } from "@/constants/theme";
 import { router, useLocalSearchParams } from "expo-router";
-import { Alert, Pressable, Text, TouchableOpacity, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { Image } from "expo-image";
 import * as SecureStore from "expo-secure-store";
 import { useFavorites } from "@/context/favorites-context";
@@ -139,7 +147,7 @@ export default function InnDetails() {
   if (isLoading) {
     return (
       <View style={DetailsStyles.General}>
-        <Text>Loading...</Text>
+        <ActivityIndicator size="large" color={Colors.primary} />
       </View>
     );
   }
@@ -147,37 +155,37 @@ export default function InnDetails() {
   if (!inn) {
     return (
       <View style={DetailsStyles.General}>
-        <Pressable onPress={router.back}>
-          <Text>Back</Text>
-        </Pressable>
-        <Text>ID Not Found</Text>
+        <TouchableOpacity style={FormStyles.cancelButton} onPress={router.back}>
+          <Text style={FormStyles.cancelButtonText}>Back</Text>
+        </TouchableOpacity>
+        <Text style={DetailsStyles.detailMeta}>ID Not Found</Text>
       </View>
     );
   }
 
   return (
     <View style={DetailsStyles.General}>
-      <Pressable onPress={router.back}>
-        <Text>Back</Text>
-      </Pressable>
+      <TouchableOpacity style={FormStyles.cancelButton} onPress={router.back}>
+        <Text style={FormStyles.cancelButtonText}>Back</Text>
+      </TouchableOpacity>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <View style={DetailsStyles.detailHeaderRow}>
         <Text style={DetailsStyles.Title}>{inn.name}</Text>
         <Pressable onPress={() => innId && toggleFavorite(innId)}>
-          <Text style={{ fontSize: 24 }}>{liked ? '❤️' : '🤍'}</Text>
+          <Text style={DetailsStyles.favoriteIcon}>{liked ? "❤️" : "🤍"}</Text>
         </Pressable>
       </View>
 
       <Image source={{ uri: inn.image_url }} style={DetailsStyles.Image} />
-      <Text>{inn.description}</Text>
-      <Text>ID: {inn.id}</Text>
-      <Text>State: {inn.state}</Text>
-      <Text>Municipality: {inn.municipality}</Text>
-      <Text>Parish: {inn.parish}</Text>
-      <Text>Category: {inn.category}</Text>
-      <Text>Email: {inn.email}</Text>
-      <Text>Phone: {inn.phone}</Text>
-      <Text>Status: {inn.status}</Text>
+      <Text style={DetailsStyles.detailMeta}>{inn.description}</Text>
+      <Text style={DetailsStyles.detailMeta}>ID: {inn.id}</Text>
+      <Text style={DetailsStyles.detailMeta}>State: {inn.state}</Text>
+      <Text style={DetailsStyles.detailMeta}>Municipality: {inn.municipality}</Text>
+      <Text style={DetailsStyles.detailMeta}>Parish: {inn.parish}</Text>
+      <Text style={DetailsStyles.detailMeta}>Category: {inn.category}</Text>
+      <Text style={DetailsStyles.detailMeta}>Email: {inn.email}</Text>
+      <Text style={DetailsStyles.detailMeta}>Phone: {inn.phone}</Text>
+      <Text style={DetailsStyles.detailMeta}>Status: {inn.status}</Text>
 
       <ReserveButton
         assetType="inn"
@@ -189,17 +197,14 @@ export default function InnDetails() {
       {canManageBlock && (
         <TouchableOpacity
           style={[
-            stylesl.button,
-            {
-              backgroundColor: isBlocked ? "#15803d" : "#b91c1c",
-              marginTop: 16,
-            },
-            isUpdatingBlock && { opacity: 0.7 },
+            isBlocked ? AdminStyles.approveButton : AdminStyles.rejectButton,
+            DetailsStyles.blockActionSpacing,
+            isUpdatingBlock && FormStyles.buttonDisabled,
           ]}
           onPress={handleToggleBlockInn}
           disabled={isUpdatingBlock}
         >
-          <Text style={stylesl.buttonText}>
+          <Text style={FormStyles.buttonText}>
             {isUpdatingBlock
               ? isBlocked
                 ? "Desbloqueando..."

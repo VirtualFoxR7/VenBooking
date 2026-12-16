@@ -1,10 +1,14 @@
+// Resumen: Configura labelStyle en NativeTabs para fijar el color del texto de las pestañas y fuerza el esquema claro con Appearance.setColorScheme("light").
 import { useEffect, useState } from "react";
+import { Appearance } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { Colors } from "@/constants/colors";
 import { Host } from "@expo/ui";
 import { Styletx } from "@/constants/global-styles";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+
+Appearance.setColorScheme("light");
 
 const ADMIN_ROLE_VALUES = new Set(["administrador"]);
 
@@ -36,7 +40,6 @@ const checkIsAdminProfile = (rawSession: string | null): boolean => {
   }
 };
 
-//TODO: Quitar los md por require
 export default function TabLayout() {
   const [isAdmin, setIsAdmin] = useState(false);
 
@@ -73,6 +76,10 @@ export default function TabLayout() {
           rippleColor={Colors.secondary}
           shadowColor={Colors.backgroundSelected}
           iconColor={Colors.primary}
+          labelStyle={{
+            default: { color: Colors.textSecondary },
+            selected: { color: Colors.primary },
+          }}
         >
           <NativeTabs.Trigger name="home">
             <NativeTabs.Trigger.Label>home</NativeTabs.Trigger.Label>

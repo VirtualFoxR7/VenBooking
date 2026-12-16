@@ -453,6 +453,23 @@ export const DetailsStyles = StyleSheet.create({
 
     marginRight: SPACING.xl,
   },
+    detailHeaderRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: SPACING.sm,
+    },
+    favoriteIcon: {
+      fontSize: LAYOUT.headingLg,
+    },
+    detailMeta: {
+      fontFamily: FONTS.regular,
+      fontSize: LAYOUT.bodySm,
+      color: Colors.text,
+    },
+    blockActionSpacing: {
+      marginTop: SPACING.md,
+    },
 });
 
 export const PressableStyles = StyleSheet.create({
@@ -1345,6 +1362,98 @@ export const AdminStyles = StyleSheet.create({
       paddingHorizontal: SPACING.sm,
       paddingVertical: 2,
       overflow: "hidden",
+  },
+    loadingScreen: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      backgroundColor: Colors.background,
+    },
+    reservationCard: {
+      backgroundColor: Colors.backgroundElement,
+      borderColor: Colors.border,
+      borderWidth: LAYOUT.borderWidthThin,
+      borderRadius: RADIUS.md,
+      padding: SPACING.md,
+      marginBottom: SPACING.sm,
+      gap: SPACING.xs / 2,
+    },
+    reservationTitle: {
+      fontFamily: FONTS.bold,
+      fontSize: LAYOUT.bodySm,
+      color: Colors.primary,
+      marginBottom: SPACING.xs / 2,
+    },
+    reservationMeta: {
+      fontFamily: FONTS.regular,
+      fontSize: LAYOUT.caption,
+      color: Colors.text,
+    },
+    reservationActionsRow: {
+      flexDirection: "row",
+      gap: SPACING.sm,
+      marginTop: SPACING.sm,
+    },
+    approveButton: {
+      flex: 1,
+      backgroundColor: Colors.primary,
+      borderRadius: RADIUS.md,
+      paddingVertical: SPACING.sm,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    rejectButton: {
+      flex: 1,
+      backgroundColor: Colors.error,
+      borderRadius: RADIUS.md,
+      paddingVertical: SPACING.sm,
+      alignItems: "center",
+      justifyContent: "center",
+  },
+    calendarSection: {
+      backgroundColor: Colors.backgroundElement,
+      borderColor: Colors.border,
+      borderWidth: LAYOUT.borderWidthThin,
+      borderRadius: RADIUS.md,
+      padding: SPACING.sm,
+      marginBottom: SPACING.sm,
+    },
+    calendarHint: {
+      fontFamily: FONTS.semiBold,
+      fontSize: LAYOUT.caption,
+      color: Colors.primary,
+      marginBottom: SPACING.xs,
+  },
+    elementCard: {
+      backgroundColor: Colors.backgroundElement,
+      borderColor: Colors.border,
+      borderWidth: LAYOUT.borderWidthThin,
+      borderRadius: RADIUS.md,
+      padding: SPACING.sm,
+      marginBottom: SPACING.sm,
+    },
+    elementRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: SPACING.sm,
+    },
+    elementThumb: {
+      width: 64,
+      height: 64,
+      borderRadius: RADIUS.md,
+    },
+    elementInfo: {
+      flex: 1,
+      gap: SPACING.xs / 4,
+    },
+    sectionGroup: {
+      marginBottom: SPACING.md,
+    },
+    sectionHeading: {
+      fontFamily: FONTS.bold,
+      fontSize: LAYOUT.headingSm,
+      color: Colors.primary,
+      marginBottom: SPACING.xs,
     },
 });
 
@@ -1506,6 +1615,17 @@ export const FormStyles = StyleSheet.create({
     fontSize: LAYOUT.caption,
     color: Colors.onPrimary,
   },
+    screenBody: {
+      flex: 1,
+      width: "100%",
+      backgroundColor: Colors.background,
+      paddingHorizontal: SPACING.md,
+      paddingTop: SPACING.md,
+    },
+    formSlot: {
+      flex: 1,
+      width: "100%",
+    },
 });
 
 export const styles = StyleSheet.create({

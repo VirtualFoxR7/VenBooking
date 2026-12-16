@@ -1,12 +1,13 @@
-// Resumen: Corrige el bloqueo en VehicleDetails usando PATCH /vehicles/:id/block, tipa block en el estado local y muestra Block junto a Status.
-import { DetailsStyles, stylesl } from "@/constants/global-styles";
+// Resumen: Migra VehicleDetails a DetailsStyles, FormStyles y AdminStyles usando tokens de Colors sin estilos en línea, stylesl ni colores fijos.
+import { AdminStyles, DetailsStyles, FormStyles } from "@/constants/global-styles";
+import { Colors } from "@/constants/colors";
 import api from "@/services/axios";
 import { VehicleData } from "@/types/vehicle";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
-import { Alert, Pressable, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Alert, Text, TouchableOpacity, View } from "react-native";
 import { ReserveButton } from "@/components/reserve-button";
 
 type VehicleDetailRecord = VehicleData & {
@@ -174,7 +175,7 @@ export default function VehicleDetails() {
     if (isLoading) {
         return (
             <View style={DetailsStyles.General}>
-                <Text>Loading...</Text>
+                <ActivityIndicator size="large" color={Colors.primary} />
             </View>
         );
     }
@@ -182,35 +183,35 @@ export default function VehicleDetails() {
     if (!vehicle) {
         return (
             <View style={DetailsStyles.General}>
-                <Pressable onPress={router.back}>
-                    <Text>Back</Text>
-                </Pressable>
-                <Text>Vehicle ID Not Found</Text>
+                <TouchableOpacity style={FormStyles.cancelButton} onPress={router.back}>
+                    <Text style={FormStyles.cancelButtonText}>Back</Text>
+                </TouchableOpacity>
+                <Text style={DetailsStyles.detailMeta}>Vehicle ID Not Found</Text>
             </View>
         );
     }
 
     return (
         <View style={DetailsStyles.General}>
-            <Pressable onPress={router.back}>
-                <Text>Back</Text>
-            </Pressable>
+            <TouchableOpacity style={FormStyles.cancelButton} onPress={router.back}>
+                <Text style={FormStyles.cancelButtonText}>Back</Text>
+            </TouchableOpacity>
 
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={DetailsStyles.detailHeaderRow}>
                 <Text style={DetailsStyles.Title}>{vehicle.brand} {vehicle.model}</Text>
             </View>
 
             <Image source={{ uri: vehicle.image_url }} style={DetailsStyles.Image} />
-            <Text>{vehicle.description}</Text>
-            <Text>ID: {vehicle.id}</Text>
-            <Text>Type: {vehicle.type}</Text>
-            <Text>Year: {vehicle.year}</Text>
-            <Text>Plate: {vehicle.registration_plate}</Text>
-            <Text>Price: ${vehicle.price}</Text>
-            <Text>Capacity: {vehicle.capacity} passengers</Text>
-            <Text>Inn ID: {vehicle.inn_id}</Text>
-            <Text>Status: {vehicle.status}</Text>
-            <Text>Block: {blockValue}</Text>
+            <Text style={DetailsStyles.detailMeta}>{vehicle.description}</Text>
+            <Text style={DetailsStyles.detailMeta}>ID: {vehicle.id}</Text>
+            <Text style={DetailsStyles.detailMeta}>Type: {vehicle.type}</Text>
+            <Text style={DetailsStyles.detailMeta}>Year: {vehicle.year}</Text>
+            <Text style={DetailsStyles.detailMeta}>Plate: {vehicle.registration_plate}</Text>
+            <Text style={DetailsStyles.detailMeta}>Price: ${vehicle.price}</Text>
+            <Text style={DetailsStyles.detailMeta}>Capacity: {vehicle.capacity} passengers</Text>
+            <Text style={DetailsStyles.detailMeta}>Inn ID: {vehicle.inn_id}</Text>
+            <Text style={DetailsStyles.detailMeta}>Status: {vehicle.status}</Text>
+            <Text style={DetailsStyles.detailMeta}>Block: {blockValue}</Text>
 
             <ReserveButton
                 assetType="vehicle"
@@ -222,17 +223,14 @@ export default function VehicleDetails() {
             {canManageBlock && (
                 <TouchableOpacity
                     style={[
-                        stylesl.button,
-                        {
-                            backgroundColor: isBlocked ? "#15803d" : "#b91c1c",
-                            marginTop: 16,
-                        },
-                        isUpdatingBlock && { opacity: 0.7 },
+                        isBlocked ? AdminStyles.approveButton : AdminStyles.rejectButton,
+                        DetailsStyles.blockActionSpacing,
+                        isUpdatingBlock && FormStyles.buttonDisabled,
                     ]}
                     onPress={handleToggleBlockVehicle}
                     disabled={isUpdatingBlock}
                 >
-                    <Text style={stylesl.buttonText}>
+                    <Text style={FormStyles.buttonText}>
                         {isUpdatingBlock
                             ? isBlocked
                                 ? "Desbloqueando..."

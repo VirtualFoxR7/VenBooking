@@ -313,7 +313,7 @@ const Profile = () => {
   const canAccessInnkeeperOptions = normalizedRole === "posadero" || isAdmin;
 
   return (
-    <View style={[globalStyles.safeArea, globalStyles.screenContainer]}>
+    <View style={[globalStyles.safeArea, globalStyles.screenContainer, {paddingTop: 0}]}>
       <ScrollView
         contentContainerStyle={stylesP.scrollContent}
         showsVerticalScrollIndicator={false}
