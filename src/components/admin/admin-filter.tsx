@@ -1,3 +1,4 @@
+// Resumen: Aplica el estilo de texto seleccionado (filterChipTextS) cuando el chip coincide con value en AdminFilterChips, manteniendo actionTextDark en los no seleccionados.
 import { Pressable, Text, View } from "react-native";
 import { AdminStyles, PressableStyles } from "@/constants/global-styles";
 
@@ -14,15 +15,30 @@ export default function AdminFilterChips<T extends string>({
 }: AdminFilterChipsProps<T>) {
   return (
     <View style={AdminStyles.filterRow}>
-      {options.map((opt) => (
-        <Pressable
-          key={opt}
-          onPress={() => onChange(opt)}
-          style={value === opt ? PressableStyles.FilterChipsS : AdminStyles.secondaryAction}
-        >
-          <Text style={AdminStyles.actionTextDark}>{opt}</Text>
-        </Pressable>
-      ))}
+      {options.map((opt) => {
+        const isSelected = value === opt;
+        return (
+          <Pressable
+            key={opt}
+            onPress={() => onChange(opt)}
+            style={
+              isSelected
+                ? PressableStyles.FilterChipsS
+                : AdminStyles.secondaryAction
+            }
+          >
+            <Text
+              style={
+                isSelected
+                  ? PressableStyles.filterChipTextS
+                  : AdminStyles.actionTextDark
+              }
+            >
+              {opt}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

@@ -1,7 +1,11 @@
+// Resumen: Integra SafeAreaProvider y SafeAreaView en RootLayout para respetar el tamaño de la barra de notificaciones y las zonas seguras en carga y navegación.
 import { useEffect, useState } from "react";
 import { Stack, router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import { View, ActivityIndicator } from "react-native";
+import { ActivityIndicator } from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { Colors } from "@/constants/colors";
+import { FormStyles } from "@/constants/global-styles";
 import { FavoritesProvider } from "@/context/favorites-context";
 
 export default function RootLayout() {
@@ -28,18 +32,30 @@ export default function RootLayout() {
 
   if (!isReady) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <ActivityIndicator size="large" />
-      </View>
+      <SafeAreaProvider>
+        <SafeAreaView
+          edges={["top", "bottom"]}
+          style={[FormStyles.keyboardAvoid, FormStyles.screenWrapper]}
+        >
+          <ActivityIndicator size="large" color={Colors.primary} />
+        </SafeAreaView>
+      </SafeAreaProvider>
     );
   }
 
   return (
-    <FavoritesProvider>
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="auth-screen" />
-        <Stack.Screen name="(tabs)" />
-      </Stack>
-    </FavoritesProvider>
+    <SafeAreaProvider>
+      <FavoritesProvider>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: Colors.background },
+          }}
+        >
+          <Stack.Screen name="auth-screen" />
+          <Stack.Screen name="(tabs)" />
+        </Stack>
+      </FavoritesProvider>
+    </SafeAreaProvider>
   );
 }

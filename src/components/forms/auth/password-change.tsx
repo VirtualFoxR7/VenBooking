@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { styless } from "@/constants/global-styles";
+import { Colors } from "@/constants/colors";
+import { FormStyles } from "@/constants/global-styles";
 import * as SecureStore from "expo-secure-store";
 import { Controller, useForm, type Resolver } from "react-hook-form";
 import {
@@ -241,13 +242,13 @@ export default function PasswordChange({
   const showCurrentPasswordField = !isAdminChangingTargetUser;
 
   return (
-    <View style={styless.container}>
-      <Text style={styless.title}>
+    <View style={FormStyles.container}>
+      <Text style={FormStyles.title}>
         {isAdminChangingTargetUser ? "Cambiar Contraseña de Usuario" : "Cambiar Contraseña"}
       </Text>
 
       {isAdminChangingTargetUser && targetLabel ? (
-        <Text style={styless.errorText}>Usuario objetivo: {targetLabel}</Text>
+        <Text style={FormStyles.infoText}>Usuario objetivo: {targetLabel}</Text>
       ) : null}
 
       {showCurrentPasswordField ? (
@@ -258,8 +259,8 @@ export default function PasswordChange({
             render={({ field: { onChange, onBlur, value } }) => (
               <TextInput
                 style={[
-                  styless.input,
-                  errors.currentPassword && styless.inputError,
+                  FormStyles.input,
+                  errors.currentPassword && FormStyles.inputError,
                 ]}
                 placeholder="Contraseña actual"
                 onBlur={onBlur}
@@ -270,7 +271,7 @@ export default function PasswordChange({
             )}
           />
           {errors.currentPassword ? (
-            <Text style={styless.errorText}>{errors.currentPassword.message}</Text>
+            <Text style={FormStyles.errorText}>{errors.currentPassword.message}</Text>
           ) : null}
         </>
       ) : null}
@@ -280,7 +281,7 @@ export default function PasswordChange({
         name="newPassword"
         render={({ field: { onChange, onBlur, value } }) => (
           <TextInput
-            style={[styless.input, errors.newPassword && styless.inputError]}
+            style={[FormStyles.input, errors.newPassword && FormStyles.inputError]}
             placeholder="Nueva contraseña"
             onBlur={onBlur}
             onChangeText={onChange}
@@ -290,7 +291,7 @@ export default function PasswordChange({
         )}
       />
       {errors.newPassword ? (
-        <Text style={styless.errorText}>{errors.newPassword.message}</Text>
+        <Text style={FormStyles.errorText}>{errors.newPassword.message}</Text>
       ) : null}
 
       <Controller
@@ -299,8 +300,8 @@ export default function PasswordChange({
         render={({ field: { onChange, onBlur, value } }) => (
           <TextInput
             style={[
-              styless.input,
-              errors.confirmPassword && styless.inputError,
+              FormStyles.input,
+              errors.confirmPassword && FormStyles.inputError,
             ]}
             placeholder="Confirmar nueva contraseña"
             onBlur={onBlur}
@@ -311,23 +312,23 @@ export default function PasswordChange({
         )}
       />
       {errors.confirmPassword ? (
-        <Text style={styless.errorText}>{errors.confirmPassword.message}</Text>
+        <Text style={FormStyles.errorText}>{errors.confirmPassword.message}</Text>
       ) : null}
 
       <TouchableOpacity
-        style={[styless.button, loading && styless.buttonDisabled]}
+        style={[FormStyles.button, loading && FormStyles.buttonDisabled]}
         onPress={handleSubmit(onSubmit)}
         disabled={loading}
       >
         {loading ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={Colors.onPrimary} />
         ) : (
-          <Text style={styless.buttonText}>Actualizar Contraseña</Text>
+          <Text style={FormStyles.buttonText}>Actualizar Contraseña</Text>
         )}
       </TouchableOpacity>
 
-      <TouchableOpacity style={styless.cancelButton} onPress={onCancel}>
-        <Text style={styless.cancelButtonText}>Cancelar</Text>
+      <TouchableOpacity style={FormStyles.cancelButton} onPress={onCancel}>
+        <Text style={FormStyles.cancelButtonText}>Cancelar</Text>
       </TouchableOpacity>
     </View>
   );

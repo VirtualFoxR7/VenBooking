@@ -1,12 +1,13 @@
-// Resumen: Integra ReserveButton desde @/components/reserve-button en RoomDetails con assetType="room" y los datos de la habitación.
-import { DetailsStyles, stylesl } from "@/constants/global-styles";
+// Resumen: Actualiza el botón de retroceso en RoomDetails a "Atrás" alineado a la izquierda con DetailsStyles.backButton y FormStyles.cancelButtonText.
+import { AdminStyles, DetailsStyles, FormStyles } from "@/constants/global-styles";
+import { Colors } from "@/constants/colors";
 import api from "@/services/axios";
 import { RoomData } from "@/types/room";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
-import { Alert, Pressable, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Alert, Text, TouchableOpacity, View } from "react-native";
 import { ReserveButton } from "@/components/reserve-button";
 
 export default function RoomDetails() {
@@ -154,7 +155,7 @@ export default function RoomDetails() {
     if (isLoading) {
         return (
             <View style={DetailsStyles.General}>
-                <Text>Loading...</Text>
+                <ActivityIndicator size="large" color={Colors.primary} />
             </View>
         );
     }
@@ -162,34 +163,34 @@ export default function RoomDetails() {
     if (!room) {
         return (
             <View style={DetailsStyles.General}>
-                <Pressable onPress={router.back}>
-                    <Text>Back</Text>
-                </Pressable>
-                <Text>Room ID Not Found</Text>
+                <TouchableOpacity style={DetailsStyles.backButton} onPress={router.back}>
+                    <Text style={FormStyles.cancelButtonText}>Atrás</Text>
+                </TouchableOpacity>
+                <Text style={DetailsStyles.detailMeta}>Room ID Not Found</Text>
             </View>
         );
     }
 
     return (
         <View style={DetailsStyles.General}>
-            <Pressable onPress={router.back}>
-                <Text>Back</Text>
-            </Pressable>
+            <TouchableOpacity style={DetailsStyles.backButton} onPress={router.back}>
+                <Text style={DetailsStyles.backButtonText}>Atrás</Text>
+            </TouchableOpacity>
 
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={DetailsStyles.detailHeaderRow}>
                 <Text style={DetailsStyles.Title}>Room {room.room_number}</Text>
             </View>
 
             <Image source={{ uri: room.image_url }} style={DetailsStyles.Image} />
-            <Text>{room.description}</Text>
-            <Text>ID: {room.id}</Text>
-            <Text>Type: {room.type}</Text>
-            <Text>Quality: {room.quality}</Text>
-            <Text>Price: ${room.price}</Text>
-            <Text>Capacity: {room.capacity} persons</Text>
-            <Text>Inn ID: {room.inn_id}</Text>
-            <Text>Status: {room.status}</Text>
-            <Text>Block: {room.block}</Text>
+            <Text style={DetailsStyles.detailMeta}>{room.description}</Text>
+            <Text style={DetailsStyles.detailMeta}>ID: {room.id}</Text>
+            <Text style={DetailsStyles.detailMeta}>Type: {room.type}</Text>
+            <Text style={DetailsStyles.detailMeta}>Quality: {room.quality}</Text>
+            <Text style={DetailsStyles.detailMeta}>Price: ${room.price}</Text>
+            <Text style={DetailsStyles.detailMeta}>Capacity: {room.capacity} persons</Text>
+            <Text style={DetailsStyles.detailMeta}>Inn ID: {room.inn_id}</Text>
+            <Text style={DetailsStyles.detailMeta}>Status: {room.status}</Text>
+            <Text style={DetailsStyles.detailMeta}>Block: {room.block}</Text>
 
             <ReserveButton
                 assetType="room"
@@ -201,17 +202,14 @@ export default function RoomDetails() {
             {canManageBlock && (
                 <TouchableOpacity
                     style={[
-                        stylesl.button,
-                        {
-                            backgroundColor: isBlocked ? "#15803d" : "#b91c1c",
-                            marginTop: 16,
-                        },
-                        isUpdatingBlock && { opacity: 0.7 },
+                        isBlocked ? AdminStyles.approveButton : AdminStyles.rejectButton,
+                        DetailsStyles.blockActionSpacing,
+                        isUpdatingBlock && FormStyles.buttonDisabled,
                     ]}
                     onPress={handleToggleBlockRoom}
                     disabled={isUpdatingBlock}
                 >
-                    <Text style={stylesl.buttonText}>
+                    <Text style={FormStyles.buttonText}>
                         {isUpdatingBlock
                             ? isBlocked
                                 ? "Desbloqueando..."

@@ -1,8 +1,8 @@
+// Resumen: Separa la lógica del componente Tab del posadero respecto de su hoja de estilos, importando OwnerDashboardStyles desde @/constants/global-styles y eliminando StyleSheet local.
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
-  StyleSheet,
   Text,
   View,
 } from "react-native";
@@ -10,8 +10,8 @@ import { FlatList, ScrollView } from "react-native-gesture-handler";
 import * as SecureStore from "expo-secure-store";
 import FilterChips from "@/components/filters";
 import { InnElement, RoomElement, VehicleElement } from "@/components/resources";
-import { globalStyles } from "@/constants/global-styles";
-import { COLORS, FONTS, RADIUS, SPACING } from "@/constants/theme";
+import { globalStyles, OwnerDashboardStyles } from "@/constants/global-styles";
+import { Colors } from "@/constants/colors";
 import api from "@/services/axios";
 import type { InnData } from "@/types/inn";
 import type { RoomData } from "@/types/room";
@@ -176,36 +176,39 @@ export default function Tab() {
 
   return (
     <ScrollView
-      style={[globalStyles.screenContainer, styles.screenBg]}
-      contentContainerStyle={[globalStyles.contentPadding, styles.scrollContent]}
+      style={[globalStyles.screenContainer, OwnerDashboardStyles.screenBg]}
+      contentContainerStyle={[
+        globalStyles.contentPadding,
+        OwnerDashboardStyles.scrollContent,
+      ]}
       showsVerticalScrollIndicator={false}
     >
-      <View style={styles.heroBanner}>
-        <View style={styles.heroBadge}>
-          <Text style={styles.heroBadgeText}>PANEL DE POSADERO</Text>
+      <View style={OwnerDashboardStyles.heroBanner}>
+        <View style={OwnerDashboardStyles.heroBadge}>
+          <Text style={OwnerDashboardStyles.heroBadgeText}>PANEL DE POSADERO</Text>
         </View>
-        <Text style={styles.heroBannerTitle}>
+        <Text style={OwnerDashboardStyles.heroBannerTitle}>
           Gestión de tus posadas y recursos
         </Text>
-        <Text style={styles.heroBannerSubtitle}>
+        <Text style={OwnerDashboardStyles.heroBannerSubtitle}>
           Revisa tus posadas, habitaciones y vehículos registrados
         </Text>
       </View>
 
-      <View style={styles.ytChipsBar}>
-        <View style={styles.quickChipsRow}>
+      <View style={OwnerDashboardStyles.ytChipsBar}>
+        <View style={OwnerDashboardStyles.quickChipsRow}>
           <Pressable
             onPress={clearAll}
             style={({ pressed }) => [
-              styles.ytChip,
-              !hasActiveFilters && styles.ytChipActive,
-              pressed && styles.pressed,
+              OwnerDashboardStyles.ytChip,
+              !hasActiveFilters && OwnerDashboardStyles.ytChipActive,
+              pressed && OwnerDashboardStyles.pressed,
             ]}
           >
             <Text
               style={[
-                styles.ytChipText,
-                !hasActiveFilters && styles.ytChipTextActive,
+                OwnerDashboardStyles.ytChipText,
+                !hasActiveFilters && OwnerDashboardStyles.ytChipTextActive,
               ]}
             >
               Todos
@@ -217,15 +220,15 @@ export default function Tab() {
               setSortMode((prev) => (prev === "nameAsc" ? "default" : "nameAsc"))
             }
             style={({ pressed }) => [
-              styles.ytChip,
-              sortMode === "nameAsc" && styles.ytChipActive,
-              pressed && styles.pressed,
+              OwnerDashboardStyles.ytChip,
+              sortMode === "nameAsc" && OwnerDashboardStyles.ytChipActive,
+              pressed && OwnerDashboardStyles.pressed,
             ]}
           >
             <Text
               style={[
-                styles.ytChipText,
-                sortMode === "nameAsc" && styles.ytChipTextActive,
+                OwnerDashboardStyles.ytChipText,
+                sortMode === "nameAsc" && OwnerDashboardStyles.ytChipTextActive,
               ]}
             >
               A–Z Nombre
@@ -239,15 +242,15 @@ export default function Tab() {
               )
             }
             style={({ pressed }) => [
-              styles.ytChip,
-              sortMode === "stateAsc" && styles.ytChipActive,
-              pressed && styles.pressed,
+              OwnerDashboardStyles.ytChip,
+              sortMode === "stateAsc" && OwnerDashboardStyles.ytChipActive,
+              pressed && OwnerDashboardStyles.pressed,
             ]}
           >
             <Text
               style={[
-                styles.ytChipText,
-                sortMode === "stateAsc" && styles.ytChipTextActive,
+                OwnerDashboardStyles.ytChipText,
+                sortMode === "stateAsc" && OwnerDashboardStyles.ytChipTextActive,
               ]}
             >
               Por estado
@@ -266,78 +269,84 @@ export default function Tab() {
       </View>
 
       {loading ? (
-        <View style={styles.centeredBox}>
-          <ActivityIndicator color={COLORS.primary} />
+        <View style={OwnerDashboardStyles.centeredBox}>
+          <ActivityIndicator color={Colors.primary} />
         </View>
       ) : !userId ? (
-        <View style={styles.emptyBox}>
-          <Text style={styles.emptyTitle}>Sesión no iniciada</Text>
-          <Text style={styles.emptySubtitle}>
+        <View style={OwnerDashboardStyles.emptyBox}>
+          <Text style={OwnerDashboardStyles.emptyTitle}>Sesión no iniciada</Text>
+          <Text style={OwnerDashboardStyles.emptySubtitle}>
             Inicia sesión como posadero para ver tus registros.
           </Text>
         </View>
       ) : (
         <>
-          <Text style={styles.sectionHeading}>Mis Posadas</Text>
+          <Text style={OwnerDashboardStyles.sectionHeading}>Mis Posadas</Text>
           <FlatList
             data={filteredInns}
             keyExtractor={(item) => `inn-${item.id.toString()}`}
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.horizontalListContent}
+            contentContainerStyle={OwnerDashboardStyles.horizontalListContent}
             renderItem={({ item }) => (
-              <View style={styles.horizontalCardWrapper}>
+              <View style={OwnerDashboardStyles.horizontalCardWrapper}>
                 <InnElement id={item.id.toString()} variant="minimal" />
               </View>
             )}
             ListEmptyComponent={
-              <View style={styles.emptyBox}>
-                <Text style={styles.emptyTitle}>No hay posadas disponibles</Text>
-                <Text style={styles.emptySubtitle}>
+              <View style={OwnerDashboardStyles.emptyBox}>
+                <Text style={OwnerDashboardStyles.emptyTitle}>
+                  No hay posadas disponibles
+                </Text>
+                <Text style={OwnerDashboardStyles.emptySubtitle}>
                   Prueba cambiando los filtros o toca &quot;Todos&quot;.
                 </Text>
               </View>
             }
           />
 
-          <Text style={styles.sectionHeading}>Mis Habitaciones</Text>
+          <Text style={OwnerDashboardStyles.sectionHeading}>Mis Habitaciones</Text>
           <FlatList
             data={ownerRooms}
             keyExtractor={(item) => `room-${item.id.toString()}`}
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.horizontalListContent}
+            contentContainerStyle={OwnerDashboardStyles.horizontalListContent}
             renderItem={({ item }) => (
-              <View style={styles.horizontalCardWrapper}>
+              <View style={OwnerDashboardStyles.horizontalCardWrapper}>
                 <RoomElement id={item.id.toString()} variant="minimal" />
               </View>
             )}
             ListEmptyComponent={
-              <View style={styles.emptyBox}>
-                <Text style={styles.emptyTitle}>No hay habitaciones registradas</Text>
-                <Text style={styles.emptySubtitle}>
+              <View style={OwnerDashboardStyles.emptyBox}>
+                <Text style={OwnerDashboardStyles.emptyTitle}>
+                  No hay habitaciones registradas
+                </Text>
+                <Text style={OwnerDashboardStyles.emptySubtitle}>
                   Las habitaciones asociadas a tus posadas aparecerán aquí.
                 </Text>
               </View>
             }
           />
 
-          <Text style={styles.sectionHeading}>Mis Vehículos</Text>
+          <Text style={OwnerDashboardStyles.sectionHeading}>Mis Vehículos</Text>
           <FlatList
             data={ownerVehicles}
             keyExtractor={(item) => `vehicle-${item.id.toString()}`}
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.horizontalListContent}
+            contentContainerStyle={OwnerDashboardStyles.horizontalListContent}
             renderItem={({ item }) => (
-              <View style={styles.horizontalCardWrapper}>
+              <View style={OwnerDashboardStyles.horizontalCardWrapper}>
                 <VehicleElement id={item.id.toString()} variant="minimal" />
               </View>
             )}
             ListEmptyComponent={
-              <View style={styles.emptyBox}>
-                <Text style={styles.emptyTitle}>No hay vehículos registrados</Text>
-                <Text style={styles.emptySubtitle}>
+              <View style={OwnerDashboardStyles.emptyBox}>
+                <Text style={OwnerDashboardStyles.emptyTitle}>
+                  No hay vehículos registrados
+                </Text>
+                <Text style={OwnerDashboardStyles.emptySubtitle}>
                   Los vehículos asociados a tu cuenta aparecerán aquí.
                 </Text>
               </View>
@@ -348,128 +357,3 @@ export default function Tab() {
     </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  screenBg: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  scrollContent: {
-    paddingBottom: 100,
-    gap: SPACING.sm,
-  },
-  heroBanner: {
-    backgroundColor: COLORS.primary,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.lg,
-    marginBottom: SPACING.xs,
-    borderWidth: 1.5,
-    borderColor: COLORS.accent,
-  },
-  heroBadge: {
-    alignSelf: "flex-start",
-    backgroundColor: COLORS.secondary,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 4,
-    borderRadius: RADIUS.full,
-    marginBottom: SPACING.xs ?? 6,
-  },
-  heroBadgeText: {
-    fontFamily: FONTS.bold,
-    fontSize: 10,
-    letterSpacing: 1,
-    color: COLORS.textInverse,
-  },
-  heroBannerTitle: {
-    fontFamily: FONTS.bold,
-    fontSize: 22,
-    color: COLORS.textInverse,
-    marginBottom: 6,
-  },
-  heroBannerSubtitle: {
-    fontFamily: FONTS.regular,
-    fontSize: 13,
-    color: "#EFDBCB",
-  },
-  ytChipsBar: {
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.accent,
-    paddingBottom: SPACING.sm,
-    marginBottom: SPACING.xs,
-    gap: 6,
-  },
-  quickChipsRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  ytChip: {
-    height: 34,
-    paddingHorizontal: 14,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.secondary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  ytChipActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
-  },
-  ytChipText: {
-    fontFamily: FONTS.semiBold,
-    fontSize: 13,
-    color: COLORS.primary,
-  },
-  ytChipTextActive: {
-    color: COLORS.textInverse,
-  },
-  sectionHeading: {
-    fontFamily: FONTS.bold,
-    fontSize: 16,
-    color: COLORS.primary,
-    marginTop: 4,
-    marginBottom: 2,
-  },
-  horizontalListContent: {
-    paddingVertical: 4,
-    gap: SPACING.sm,
-  },
-  horizontalCardWrapper: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1.5,
-    borderColor: COLORS.accent,
-    padding: SPACING.sm,
-  },
-  centeredBox: {
-    paddingVertical: SPACING.lg,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  emptyBox: {
-    marginTop: SPACING.xs,
-    padding: SPACING.lg,
-    borderRadius: RADIUS.lg,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.accent,
-    alignItems: "center",
-  },
-  emptyTitle: {
-    fontFamily: FONTS.bold,
-    fontSize: 15,
-    color: COLORS.primary,
-    marginBottom: 4,
-  },
-  emptySubtitle: {
-    fontFamily: FONTS.regular,
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    textAlign: "center",
-  },
-  pressed: {
-    opacity: 0.85,
-  },
-});

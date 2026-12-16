@@ -1,4 +1,4 @@
-// Resumen: Integra react-native-calendars en reservation-screen.tsx para seleccionar fecha de inicio y fin visualmente, resaltando el rango y calculando días y monto automáticamente.
+// Resumen: Migra ReservationScreen a AdminStyles y FormStyles usando tokens de Colors y SPACING, integrando react-native-calendars con la paleta del tema.
 import { useEffect, useMemo, useState } from "react";
 import {
     ActivityIndicator,
@@ -12,7 +12,9 @@ import {
 import { Calendar, DateData } from "react-native-calendars";
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import { stylesl } from "@/constants/global-styles";
+import { Colors } from "@/constants/colors";
+import { AdminStyles, FormStyles } from "@/constants/global-styles";
+import { SPACING } from "@/constants/theme";
 import api from "@/services/axios";
 import {
     AssetSnapshot,
@@ -137,7 +139,10 @@ export default function ReservationScreen() {
         if (startDate && endDate && endDate > startDate) {
             let cursor = addDaysIso(startDate, 1);
             while (cursor < endDate) {
-                marks[cursor] = { color: "#fde68a", textColor: "#111827" };
+                marks[cursor] = {
+                    color: Colors.secondaryContainer,
+                    textColor: Colors.text,
+                };
                 cursor = addDaysIso(cursor, 1);
             }
         }
@@ -145,16 +150,16 @@ export default function ReservationScreen() {
         if (startDate) {
             marks[startDate] = {
                 startingDay: true,
-                color: "#b45309",
-                textColor: "#ffffff",
+                color: Colors.primary,
+                textColor: Colors.onPrimary,
             };
         }
 
         if (endDate) {
             marks[endDate] = {
                 endingDay: true,
-                color: "#b45309",
-                textColor: "#ffffff",
+                color: Colors.primary,
+                textColor: Colors.onPrimary,
             };
         }
 
@@ -271,49 +276,45 @@ export default function ReservationScreen() {
 
     return (
         <ScrollView
-            style={{ flex: 1, width: "100%" }}
-            contentContainerStyle={{
-                flexGrow: 1,
-                width: "100%",
-                paddingBottom: 140,
-            }}
+            style={[FormStyles.keyboardAvoid, FormStyles.screenBody]}
+            contentContainerStyle={{ paddingBottom: SPACING.xl * 4 }}
         >
-            <Text style={stylesl.title}>Nueva Reservación</Text>
+            <Text style={FormStyles.title}>Nueva Reservación</Text>
 
-            <View style={[stylesl.input, { height: "auto", paddingVertical: 12, marginBottom: 12 }]}>
-                <Text style={{ fontWeight: "bold" }}>{assetTitle}</Text>
-                <Text>Tipo de bien: {resolvedAssetType}</Text>
-                <Text>ID del bien: {resolvedAssetId || "No especificado"}</Text>
-                <Text>Tarifa base: ${unitPrice.toFixed(2)}</Text>
-                <Text>Días estimados: {totalDays}</Text>
-                <Text style={{ fontWeight: "bold", marginTop: 4 }}>
+            <View style={AdminStyles.reservationCard}>
+                <Text style={AdminStyles.reservationTitle}>{assetTitle}</Text>
+                <Text style={AdminStyles.reservationMeta}>Tipo de bien: {resolvedAssetType}</Text>
+                <Text style={AdminStyles.reservationMeta}>ID del bien: {resolvedAssetId || "No especificado"}</Text>
+                <Text style={AdminStyles.reservationMeta}>Tarifa base: ${unitPrice.toFixed(2)}</Text>
+                <Text style={AdminStyles.reservationMeta}>Días estimados: {totalDays}</Text>
+                <Text style={AdminStyles.reservationTitle}>
                     Total estimado: ${totalAmount.toFixed(2)}
                 </Text>
             </View>
 
-            <Text style={{ marginBottom: 4 }}>Fecha de inicio</Text>
+            <Text style={FormStyles.fieldLabel}>Fecha de inicio</Text>
             <TouchableOpacity
-                style={[stylesl.input, { justifyContent: "center", marginBottom: 10 }]}
+                style={FormStyles.input}
                 onPress={() =>
                     setPickingField((prev) => (prev === "start" ? null : "start"))
                 }
             >
-                <Text>{startDate}</Text>
+                <Text style={AdminStyles.reservationMeta}>{startDate}</Text>
             </TouchableOpacity>
 
-            <Text style={{ marginBottom: 4 }}>Fecha de fin</Text>
+            <Text style={FormStyles.fieldLabel}>Fecha de fin</Text>
             <TouchableOpacity
-                style={[stylesl.input, { justifyContent: "center", marginBottom: 10 }]}
+                style={FormStyles.input}
                 onPress={() =>
                     setPickingField((prev) => (prev === "end" ? null : "end"))
                 }
             >
-                <Text>{endDate}</Text>
+                <Text style={AdminStyles.reservationMeta}>{endDate}</Text>
             </TouchableOpacity>
 
             {pickingField && (
-                <View style={{ marginBottom: 14 }}>
-                    <Text style={{ fontWeight: "600", marginBottom: 6 }}>
+                <View style={AdminStyles.calendarSection}>
+                    <Text style={AdminStyles.calendarHint}>
                         {pickingField === "start"
                             ? "Selecciona la fecha de entrada"
                             : "Selecciona la fecha de salida"}
@@ -324,12 +325,24 @@ export default function ReservationScreen() {
                         markingType="period"
                         markedDates={markedDates}
                         onDayPress={handleDayPress}
+                        theme={{
+                            backgroundColor: Colors.backgroundElement,
+                            calendarBackground: Colors.backgroundElement,
+                            textSectionTitleColor: Colors.textSecondary,
+                            selectedDayBackgroundColor: Colors.primary,
+                            selectedDayTextColor: Colors.onPrimary,
+                            todayTextColor: Colors.secondary,
+                            dayTextColor: Colors.text,
+                            textDisabledColor: Colors.textSecondary,
+                            arrowColor: Colors.primary,
+                            monthTextColor: Colors.primary,
+                        }}
                     />
                 </View>
             )}
 
-            <Text style={{ marginBottom: 6 }}>Método de pago</Text>
-            <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
+            <Text style={FormStyles.fieldLabel}>Método de pago</Text>
+            <View style={FormStyles.roleRow}>
                 {(
                     [
                         { key: "mobile_payment", label: "Pago Móvil" },
@@ -341,52 +354,59 @@ export default function ReservationScreen() {
                     return (
                         <TouchableOpacity
                             key={option.key}
-                            style={[
-                                stylesl.button,
-                                { flex: 1, paddingVertical: 8, opacity: selected ? 1 : 0.6 },
-                            ]}
+                            style={selected ? FormStyles.roleOptionActive : FormStyles.roleOption}
                             onPress={() => setPaymentMethod(option.key)}
                         >
-                            <Text style={stylesl.buttonText}>{option.label}</Text>
+                            <Text
+                                style={
+                                    selected
+                                        ? FormStyles.roleOptionTextActive
+                                        : FormStyles.roleOptionText
+                                }
+                            >
+                                {option.label}
+                            </Text>
                         </TouchableOpacity>
                     );
                 })}
             </View>
 
-            <Text style={{ marginBottom: 4 }}>Código de referencia</Text>
+            <Text style={FormStyles.fieldLabel}>Código de referencia</Text>
             <TextInput
-                style={[stylesl.input, { marginBottom: 10 }]}
+                style={FormStyles.input}
                 value={referenceCode}
                 onChangeText={setReferenceCode}
                 placeholder="Ej. 00481920"
+                placeholderTextColor={Colors.textSecondary}
             />
 
-            <Text style={{ marginBottom: 4 }}>Ruta o comprobante (opcional)</Text>
+            <Text style={FormStyles.fieldLabel}>Ruta o comprobante (opcional)</Text>
             <TextInput
-                style={[stylesl.input, { marginBottom: 14 }]}
+                style={FormStyles.input}
                 value={receiptPath}
                 onChangeText={setReceiptPath}
                 placeholder="comprobante.jpg"
+                placeholderTextColor={Colors.textSecondary}
             />
 
             <TouchableOpacity
-                style={[stylesl.button, submitting && { opacity: 0.65 }]}
+                style={[FormStyles.button, submitting && FormStyles.buttonDisabled]}
                 onPress={handleSubmitReservation}
                 disabled={submitting}
             >
                 {submitting ? (
-                    <ActivityIndicator color="#fff" />
+                    <ActivityIndicator color={Colors.onPrimary} />
                 ) : (
-                    <Text style={stylesl.buttonText}>Confirmar solicitud de reserva</Text>
+                    <Text style={FormStyles.buttonText}>Confirmar solicitud de reserva</Text>
                 )}
             </TouchableOpacity>
 
             <TouchableOpacity
-                style={[stylesl.button, { marginTop: 10, opacity: 0.8 }]}
+                style={FormStyles.cancelButton}
                 onPress={() => router.back()}
                 disabled={submitting}
             >
-                <Text style={stylesl.buttonText}>Cancelar</Text>
+                <Text style={FormStyles.cancelButtonText}>Cancelar</Text>
             </TouchableOpacity>
         </ScrollView>
     );

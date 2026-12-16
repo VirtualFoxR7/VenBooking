@@ -1,4 +1,3 @@
-// Resumen: Agrega el callback opcional onOpenPasswordChange a UserDetailCardProps y renderiza el botón "Cambiar contraseña" en la fila de acciones del usuario.
 import { Pressable, Text, View } from "react-native";
 import { AdminStyles } from "@/constants/global-styles";
 import AdminFilterChips from "@/components/admin/admin-filter";
