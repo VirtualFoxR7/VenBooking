@@ -1,8 +1,9 @@
+// Resumen: Renderiza AdministrationScreen aplicando tabButtonActive/tabTextActive y secondaryActionActive/actionTextLight para resaltar con claridad la pestaña y la acción seleccionadas.
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 import { Colors } from "@/constants/colors";
-import { AdminStyles, PressableStyles } from "@/constants/global-styles";
+import { AdminStyles } from "@/constants/global-styles";
 import ReservationsSection, { type ReservationStatusFilter } from "@/components/admin/reservations-section";
 import UsersSection from "@/components/admin/users-section";
 import AuditSection from "@/components/admin/audit-section";
@@ -127,22 +128,27 @@ export default function AdministrationScreen() {
       </Text>
 
       <View style={AdminStyles.subpanelRow}>
-        {SECTIONS.map((sec) => (
-          <Pressable
-            key={sec.key}
-            onPress={() => {
-              if (sec.clearUser) setSelectedUser(null);
-              if (sec.key !== "users") {
-                setShowCreateUserForm(false);
-                setPasswordTargetUser(null);
-              }
-              setActiveSection(sec.key);
-            }}
-            style={activeSection === sec.key ? PressableStyles.FilterChipsS : AdminStyles.secondaryAction}
-          >
-            <Text style={AdminStyles.actionTextDark}>{sec.label}</Text>
-          </Pressable>
-        ))}
+        {SECTIONS.map((sec) => {
+          const isActive = activeSection === sec.key;
+          return (
+            <Pressable
+              key={sec.key}
+              onPress={() => {
+                if (sec.clearUser) setSelectedUser(null);
+                if (sec.key !== "users") {
+                  setShowCreateUserForm(false);
+                  setPasswordTargetUser(null);
+                }
+                setActiveSection(sec.key);
+              }}
+              style={isActive ? AdminStyles.tabButtonActive : AdminStyles.tabButton}
+            >
+              <Text style={isActive ? AdminStyles.tabTextActive : AdminStyles.tabText}>
+                {sec.label}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
 
       {activeSection === "users" && (
@@ -153,9 +159,19 @@ export default function AdministrationScreen() {
               setPasswordTargetUser(null);
               setShowCreateUserForm((prev) => !prev);
             }}
-            style={showCreateUserForm ? PressableStyles.FilterChipsS : AdminStyles.secondaryAction}
+            style={
+              showCreateUserForm
+                ? AdminStyles.secondaryActionActive
+                : AdminStyles.secondaryAction
+            }
           >
-            <Text style={AdminStyles.actionTextDark}>
+            <Text
+              style={
+                showCreateUserForm
+                  ? AdminStyles.actionTextLight
+                  : AdminStyles.actionTextDark
+              }
+            >
               {showCreateUserForm ? "Volver a usuarios" : "Registrar usuario"}
             </Text>
           </Pressable>

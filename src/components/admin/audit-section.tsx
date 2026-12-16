@@ -1,4 +1,4 @@
-// Resumen: Renderiza los registros de auditoría administrativos obtenidos desde /admin/audit-logs.
+// Resumen: Actualiza AuditSection para envolver el mapeo de registros con separación vertical y mostrar la tarjeta con estilo propio de AdminStyles.
 import { Text, View } from "react-native";
 import { AdminStyles } from "@/constants/global-styles";
 import { pickText } from "@/utils/admin-formatters";

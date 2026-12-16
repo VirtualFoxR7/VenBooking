@@ -44,33 +44,48 @@ export default function UsersSection({
     <View>
       <AdminFilterChips options={ROLE_OPTIONS} value={roleFilter} onChange={onRoleFilterChange} />
 
-      {selectedUser && (
-        <UserDetailCard
-          user={selectedUser}
-          userResources={userResources}
-          resourceTypeFilter={resourceTypeFilter}
-          loading={loading}
-          submitting={submitting}
-          onClose={() => onSelectUser(null)}
-          onResourceTypeFilterChange={onResourceTypeFilterChange}
-          onToggleUserBlock={onToggleUserBlock}
-          onOpenPasswordChange={onOpenPasswordChange}
-          onToggleResourceAvailability={onToggleResourceAvailability}
-          onToggleResourceBlock={onToggleResourceBlock}
-        />
-      )}
+      {users.map((usr) => {
+        const isSelected = selectedUser?.id === usr.id;
+        const headerTitle =
+          pickText(usr.email) || formatFullName(usr.first_name, usr.last_name) || "Usuario";
 
-      {users.map((usr) => (
-        <Pressable key={`usr-${usr.id}`} onPress={() => onSelectUser(usr)} style={AdminStyles.card}>
-          <Text style={AdminStyles.cardTitle}>
-            {pickText(usr.email) || formatFullName(usr.first_name, usr.last_name) || "Usuario"}
-          </Text>
-          <Text style={AdminStyles.cardMeta}>{formatFullName(usr.first_name, usr.last_name) || "Sin nombre"}</Text>
-          <Text style={AdminStyles.cardMeta}>
-            Rol: {usr.profile_type || "N/A"} | {Number(usr.block) === 1 ? "Suspendido" : "Activo"}
-          </Text>
-        </Pressable>
-      ))}
+        return (
+          <View
+            key={`usr-${usr.id}`}
+            style={isSelected ? AdminStyles.cardSelected : AdminStyles.card}
+          >
+            <Pressable onPress={() => onSelectUser(isSelected ? null : usr)}>
+              <Text style={AdminStyles.cardTitle}>{headerTitle}</Text>
+              {!isSelected && (
+                <>
+                  <Text style={AdminStyles.cardMeta}>
+                    {formatFullName(usr.first_name, usr.last_name) || "Sin nombre"}
+                  </Text>
+                  <Text style={AdminStyles.cardMeta}>
+                    Rol: {usr.profile_type || "N/A"} | {Number(usr.block) === 1 ? "Suspendido" : "Activo"}
+                  </Text>
+                </>
+              )}
+            </Pressable>
+
+            {isSelected && (
+              <UserDetailCard
+                user={selectedUser}
+                userResources={userResources}
+                resourceTypeFilter={resourceTypeFilter}
+                loading={loading}
+                submitting={submitting}
+                onClose={() => onSelectUser(null)}
+                onResourceTypeFilterChange={onResourceTypeFilterChange}
+                onToggleUserBlock={onToggleUserBlock}
+                onOpenPasswordChange={onOpenPasswordChange}
+                onToggleResourceAvailability={onToggleResourceAvailability}
+                onToggleResourceBlock={onToggleResourceBlock}
+              />
+            )}
+          </View>
+        );
+      })}
 
       {!loading && users.length === 0 && (
         <Text style={AdminStyles.cardMeta}>No hay usuarios para el rol seleccionado.</Text>
