@@ -1,6 +1,7 @@
-// Resumen: Actualiza FilterChips para cargar opciones de filtro dinámicamente desde los endpoints de ubicación (/states, /municipalities, /parishes) según fieldKey en lugar de usar staticDatabase.json.
+// Resumen: Actualiza FilterChips para dar contenedor, borde y tipografía propia a los chips no seleccionados usando PressableStyles y Colors desde @/constants/colors.
 import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";
+import { Colors } from "@/constants/colors";
 import { PressableStyles } from "@/constants/global-styles";
 import api from "@/services/axios";
 
@@ -96,14 +97,14 @@ export default function FilterChips({
 
   if (loading) {
     return (
-      <View style={{ paddingVertical: 8, paddingHorizontal: 12 }}>
-        <ActivityIndicator size="small" />
+      <View style={PressableStyles.filterChipsLoading}>
+        <ActivityIndicator size="small" color={Colors.primary} />
       </View>
     );
   }
 
   return (
-    <View style={{ paddingHorizontal: 8, paddingVertical: 4 }}>
+    <View style={PressableStyles.filterChipsWrapper}>
       <FlatList
         data={options}
         keyExtractor={(item) => `${fieldKey}-${item}`}
@@ -117,13 +118,23 @@ export default function FilterChips({
           return (
             <Pressable
               style={({ pressed }) => [
-                { marginHorizontal: 4 },
-                isSelected ? PressableStyles.FilterChipsS : PressableStyles.FilterChipsUnS,
-                pressed && PressableStyles.FilterChipsUnS,
+                isSelected
+                  ? PressableStyles.FilterChipsS
+                  : PressableStyles.FilterChipsUnS,
+                pressed && PressableStyles.FilterChipsPressed,
               ]}
               onPress={() => handlePress(item)}
             >
-              <Text>{item}</Text>
+              <Text
+                style={
+                  isSelected
+                    ? PressableStyles.filterChipTextS
+                    : PressableStyles.filterChipTextUnS
+                }
+                numberOfLines={1}
+              >
+                {item}
+              </Text>
             </Pressable>
           );
         }}

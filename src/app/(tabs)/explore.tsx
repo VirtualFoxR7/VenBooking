@@ -1,41 +1,26 @@
+// Resumen: Integra ContentFilterMenu a la derecha de la barra de búsqueda en explore.tsx para unificar tipo de bien, estado, municipio y parroquia en un solo control compacto.
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { FlatList } from "react-native-gesture-handler";
-import FilterChips from "@/components/filters";
+import ContentFilterMenu, {
+  type SearchCategory,
+} from "@/components/content-filter-menu";
 import { InnElement, RoomElement, VehicleElement } from "@/components/resources";
-import { PressableStyles, stylesE, stylesl } from "@/constants/global-styles";
+import { Colors } from "@/constants/colors";
+import { FilterDrawerStyles, stylesE } from "@/constants/global-styles";
 import api from "@/services/axios";
 import type { InnData } from "@/types/inn";
 import type { RoomData } from "@/types/room";
 import type { VehicleData } from "@/types/vehicle";
 
-type SearchCategory = "inn" | "room" | "vehicle";
 type ResourceListItem = InnData | RoomData | VehicleData;
 type SortMode = "default" | "nameAsc" | "stateAsc";
-
-const OCEAN_COLORS = {
-  deepBlue: "#345DA7",
-  mediumBlue: "#3B8AC4",
-  lightBlue: "#4BB4DE",
-  warmSand: "#EFDBCB",
-  surface: "#FFFFFF",
-  textDark: "#1B3358",
-  textMuted: "#3B8AC4",
-  textInverse: "#FFFFFF",
-};
-
-const CATEGORY_OPTIONS: { key: SearchCategory; label: string }[] = [
-  { key: "inn", label: "Posada" },
-  { key: "room", label: "Habitación" },
-  { key: "vehicle", label: "Vehículo" },
-];
 
 export default function Tab() {
   const [category, setCategory] = useState<SearchCategory>("inn");
@@ -47,6 +32,7 @@ export default function Tab() {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [filterState, setFilterState] = useState<string | null>(null);
   const [filterCity, setFilterCity] = useState<string | null>(null);
+  const [filterParish, setFilterParish] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<SortMode>("default");
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -91,19 +77,26 @@ export default function Tab() {
     setCategory(nextCategory);
     setFilterState(null);
     setFilterCity(null);
+    setFilterParish(null);
   };
 
   const filteredData = useMemo<ResourceListItem[]>(() => {
-    const isUnblocked = (item: { block?: number | string }) => Number(item?.block) !== 1;
+    const isUnblocked = (item: { block?: number | string }) =>
+      Number(item?.block) !== 1;
     const normalizedQuery = searchQuery.trim().toLowerCase();
 
     const baseList: ResourceListItem[] =
       category === "inn"
-        ? inns.filter((item) => {
+        ? inns.filter((item: any) => {
             if (!isUnblocked(item)) return false;
             const matchesState = filterState ? item.state === filterState : true;
-            const matchesCity = filterCity ? item.municipality === filterCity : true;
-            return matchesState && matchesCity;
+            const matchesCity = filterCity
+              ? item.municipality === filterCity
+              : true;
+            const matchesParish = filterParish
+              ? item.parish === filterParish || item.parroquia === filterParish
+              : true;
+            return matchesState && matchesCity && matchesParish;
           })
         : category === "room"
           ? rooms.filter(isUnblocked)
@@ -117,6 +110,8 @@ export default function Tab() {
         item.title,
         item.state,
         item.municipality,
+        item.parish,
+        item.parroquia,
         item.ubicacion,
       ]
         .filter(Boolean)
@@ -141,30 +136,34 @@ export default function Tab() {
     }
 
     return searchedList;
-  }, [category, inns, rooms, vehicles, searchQuery, filterState, filterCity, sortMode]);
+  }, [
+    category,
+    inns,
+    rooms,
+    vehicles,
+    searchQuery,
+    filterState,
+    filterCity,
+    filterParish,
+    sortMode,
+  ]);
 
   const hasActiveFilters = Boolean(
-    searchQuery.trim() || filterState || filterCity || sortMode !== "default"
+    searchQuery.trim() ||
+      category !== "inn" ||
+      filterState ||
+      filterCity ||
+      filterParish ||
+      sortMode !== "default"
   );
 
   const clearAll = () => {
+    setCategory("inn");
     setSearchQuery("");
     setFilterState(null);
     setFilterCity(null);
+    setFilterParish(null);
     setSortMode("default");
-  };
-
-  const renderFilters = () => {
-    if (category !== "inn") {
-      return null;
-    }
-
-    return (
-      <View style={{ width: "100%", marginBottom: 8 }}>
-        <FilterChips fieldKey="state" onSelectFilter={(val) => setFilterState(val)} />
-        <FilterChips fieldKey="city" onSelectFilter={(val) => setFilterCity(val)} />
-      </View>
-    );
   };
 
   const renderListItem = ({ item }: { item: ResourceListItem }) => {
@@ -193,36 +192,8 @@ export default function Tab() {
 
   return (
     <View style={stylesE.container}>
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          width: "100%",
-          paddingHorizontal: 12,
-          paddingTop: 12,
-          paddingBottom: 4,
-        }}
-      >
-        {CATEGORY_OPTIONS.map((option) => {
-          const isSelected = category === option.key;
-          return (
-            <TouchableOpacity
-              key={option.key}
-              style={[
-                stylesl.button,
-                { flex: 1, marginHorizontal: 4 },
-                isSelected ? PressableStyles.FilterChipsS : { backgroundColor: "#ccc" },
-              ]}
-              onPress={() => handleSelectCategory(option.key)}
-            >
-              <Text style={stylesl.buttonText}>{option.label}</Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-
-      <View style={stylesE.searchSection}>
-        <View style={stylesE.searchBox}>
+      <View style={FilterDrawerStyles.searchBarRow}>
+        <View style={FilterDrawerStyles.searchBoxFlex}>
           <Text style={stylesE.searchIcon} accessibilityLabel="Buscar">
             🔍
           </Text>
@@ -230,7 +201,7 @@ export default function Tab() {
             value={searchQuery}
             onChangeText={setSearchQuery}
             placeholder="Buscar..."
-            placeholderTextColor={OCEAN_COLORS.textMuted}
+            placeholderTextColor={Colors.textSecondary}
             style={stylesE.searchInput}
             autoCapitalize="none"
             autoCorrect={false}
@@ -248,6 +219,18 @@ export default function Tab() {
             </Pressable>
           )}
         </View>
+
+        <ContentFilterMenu
+          category={category}
+          filterState={filterState}
+          filterCity={filterCity}
+          filterParish={filterParish}
+          onSelectCategory={handleSelectCategory}
+          onSelectState={setFilterState}
+          onSelectCity={setFilterCity}
+          onSelectParish={setFilterParish}
+          onResetFilters={clearAll}
+        />
       </View>
 
       <View style={stylesE.ytChipsBar}>
@@ -291,27 +274,25 @@ export default function Tab() {
           </Pressable>
 
           <Pressable
-  onPress={() =>
-    setSortMode((prev) => (prev === "stateAsc" ? "default" : "stateAsc"))
-  }
-  style={({ pressed }) => [
-    stylesE.ytChip,
-    sortMode === "stateAsc" && stylesE.ytChipActive,
-    pressed && stylesE.pressed,
-  ]}
->
-  <Text
-    style={[
-      stylesE.ytChipText,
-      sortMode === "stateAsc" && stylesE.ytChipTextActive,
-    ]}
-  >
-    Por estado
-  </Text>
-</Pressable>
+            onPress={() =>
+              setSortMode((prev) => (prev === "stateAsc" ? "default" : "stateAsc"))
+            }
+            style={({ pressed }) => [
+              stylesE.ytChip,
+              sortMode === "stateAsc" && stylesE.ytChipActive,
+              pressed && stylesE.pressed,
+            ]}
+          >
+            <Text
+              style={[
+                stylesE.ytChipText,
+                sortMode === "stateAsc" && stylesE.ytChipTextActive,
+              ]}
+            >
+              Por estado
+            </Text>
+          </Pressable>
         </View>
-
-        {renderFilters()}
       </View>
 
       {hasActiveFilters && (
@@ -331,7 +312,7 @@ export default function Tab() {
 
       {loading ? (
         <View style={stylesE.centeredBox}>
-          <ActivityIndicator color={OCEAN_COLORS.deepBlue} />
+          <ActivityIndicator color={Colors.primary} />
         </View>
       ) : (
         <FlatList
