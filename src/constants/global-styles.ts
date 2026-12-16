@@ -185,6 +185,7 @@ export const globalStyles = StyleSheet.create({
 });
 
 // Catálogo, exploración, detalles e interacciones
+
 export const stylesE = StyleSheet.create({
   container: {
     flex: 1,
@@ -326,14 +327,20 @@ export const stylesE = StyleSheet.create({
 });
 
 export const InventoryStyles = StyleSheet.create({
+  feedbackContainer: {
+    padding: SPACING.lg,
+    alignItems: "center",
+  },
   fullContainer: {
     flexDirection: "row",
+    alignItems: "center",
     backgroundColor: Colors.backgroundElement,
     flexGrow: 100,
-    margin: SPACING.md,
-    padding: SPACING.md,
-    borderRadius: RADIUS.xxl,
-    maxHeight: 250,
+    margin: SPACING.xs,
+    padding: SPACING.sm,
+    borderRadius: RADIUS.lg,
+    overflow: "hidden",
+    minHeight: 104,
     maxWidth: "100%",
   },
   fullContainerPressed: {
@@ -341,70 +348,85 @@ export const InventoryStyles = StyleSheet.create({
     transform: [{ scale: 1 }],
   },
   fullImage: {
-    width: 100,
-    height: 100,
+    width: 88,
+    height: 88,
     position: "relative",
-    margin: SPACING.hairline,
+    margin: 0,
     padding: 0,
-    borderRadius: RADIUS.xl,
+    borderRadius: RADIUS.md,
   },
   fullMainTextView: {
-    marginLeft: SPACING.md,
-    maxWidth: 200,
-    maxHeight: 100,
+    flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
+    marginLeft: SPACING.sm,
     padding: 0,
+    gap: 2,
   },
   fullTitleText: {
-    fontSize: 25,
+    fontSize: 18,
+    lineHeight: 22,
     fontWeight: "bold",
     color: Colors.primary,
+    flexShrink: 1,
+    maxWidth: "100%",
   },
   fullInfoView: {
-    flexGrow: 100,
-    paddingLeft: SPACING.lg,
-    paddingTop: 0,
+    minWidth: 0,
+    maxWidth: "100%",
+    flexGrow: 0,
+    flexShrink: 1,
+    paddingLeft: 0,
+    gap: 2,
   },
   fullDescriptionText: {
     display: "flex",
+    flexShrink: 1,
+    lineHeight: 17,
   },
 
   minimalContainer: {
     flexDirection: "column",
     backgroundColor: Colors.backgroundElement,
     flexGrow: 0,
-    margin: SPACING.md,
-    padding: 0,
+    margin: SPACING.xs,
+    padding: SPACING.xs,
     borderRadius: RADIUS.sm,
-    maxHeight: 220,
-    maxWidth: 220,
+    overflow: "hidden",
+    maxHeight: 205,
+    maxWidth: 205,
   },
   minimalContainerPressed: {
     backgroundColor: Colors.backgroundSelected,
     transform: [{ scale: LAYOUT.scalePressed }],
   },
   minimalImage: {
-    width: 200,
-    height: 100,
+    width: 188,
+    height: 92,
     position: "relative",
-    margin: SPACING.md,
-    padding: SPACING.md,
-    borderRadius: RADIUS.sm,
+    margin: 0,
+    padding: 0,
+    borderRadius: RADIUS.xs,
   },
   minimalMainTextView: {
     marginLeft: 0,
-    maxWidth: 220,
-    maxHeight: 120,
-    padding: SPACING.md,
+    maxWidth: 196,
+    maxHeight: 105,
+    paddingTop: SPACING.xs,
+    paddingHorizontal: 2,
+    paddingBottom: 2,
+    flexShrink: 1,
+    gap: 2,
   },
   minimalTitleText: {
-    fontSize: LAYOUT.titleSize,
+    fontSize: LAYOUT.headingSm,
     fontWeight: "bold",
     color: Colors.primary,
   },
   minimalInfoView: {
     flexGrow: 0,
     paddingLeft: 0,
-    paddingTop: SPACING.sm,
+    paddingTop: 2,
   },
   minimalDescriptionText: {
     display: "none",
