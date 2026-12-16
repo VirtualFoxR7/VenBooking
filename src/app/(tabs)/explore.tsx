@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 import { FlatList } from "react-native-gesture-handler";
-import FilterChips from "@/components/filters";
+import FilterChips from "@/components/Filters";
 import { InnElement, RoomElement, VehicleElement } from "@/components/resources";
 import { PressableStyles, stylesE, stylesl } from "@/constants/global-styles";
 import api from "@/services/axios";
@@ -291,26 +291,24 @@ export default function Tab() {
           </Pressable>
 
           <Pressable
-            onPress={() =>
-              setSortMode((prev) =>
-                prev === "stateAsc" ? "default" : "stateAsc"
-              )
-            }
-            style={({ pressed }) => [
-              stylesE.ytChip,
-              sortMode === "stateAsc" && stylesE.ytChipTextActive,
-              pressed && stylesE.pressed,
-            ]}
-          >
-            <Text
-              style={[
-                stylesE.ytChipText,
-                sortMode === "stateAsc" && stylesE.ytChipTextActive,
-              ]}
-            >
-              Por estado
-            </Text>
-          </Pressable>
+  onPress={() =>
+    setSortMode((prev) => (prev === "stateAsc" ? "default" : "stateAsc"))
+  }
+  style={({ pressed }) => [
+    stylesE.ytChip,
+    sortMode === "stateAsc" && stylesE.ytChipActive,
+    pressed && stylesE.pressed,
+  ]}
+>
+  <Text
+    style={[
+      stylesE.ytChipText,
+      sortMode === "stateAsc" && stylesE.ytChipTextActive,
+    ]}
+  >
+    Por estado
+  </Text>
+</Pressable>
         </View>
 
         {renderFilters()}
