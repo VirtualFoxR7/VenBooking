@@ -1,321 +1,12 @@
-// Resumen: Fusiona global-styles.ts manteniendo los estilos añadidos de palanca-branch (globalStyles, stylesg, stylesP, stylesE) y conservando AdminStyles de master, con prioridad para los estilos de palanca-branch.
 import { Platform, StatusBar, StyleSheet } from "react-native";
 import { Colors } from "./colors";
-import { COLORS, FONTS, RADIUS, SPACING } from "./theme";
+import { FONTS, LAYOUT, RADIUS, SPACING } from "./theme";
 
-const Values = {
-  Radius: 10,
-
-  Padding: 10,
-  HalfPadding: 5,
-  DoublePadding: 20,
-
-  Margin: 10,
-  HalfMargin: 5,
-  DoubleMargin: 20,
-
-  TitleSize: 30,
-
-  borderWith: 2,
-};
-
+// Bases generales y contenedores compartidos
 export const GlobalStyles = StyleSheet.create({
   Accent: {
     color: Colors.secondary,
     fontWeight: "bold",
-  },
-});
-
-export const InventoryStyles = StyleSheet.create({
-  fullContainer: {
-    flexDirection: "row",
-    backgroundColor: Colors.backgroundElement,
-    flexGrow: 100,
-    margin: Values.Margin,
-    padding: Values.Padding,
-    borderRadius: Values.DoubleMargin + Values.HalfPadding,
-    maxHeight: 250,
-    maxWidth: "100%",
-  },
-  fullContainerPressed: {
-    backgroundColor: Colors.backgroundSelected,
-    transform: [{ scale: 1 }],
-  },
-  fullImage: {
-    width: 100,
-    height: 100,
-    position: "relative",
-    margin: Values.HalfMargin / 2,
-    padding: 0,
-    borderRadius: Values.DoublePadding,
-  },
-  fullMainTextView: {
-    marginLeft: Values.Margin,
-    maxWidth: 200,
-    maxHeight: 100,
-    padding: 0,
-  },
-  fullTitleText: {
-    fontSize: 25,
-    fontWeight: "bold",
-    color: Colors.primary,
-  },
-  fullInfoView: {
-    flexGrow: 100,
-    paddingLeft: Values.Margin + Values.HalfPadding,
-    paddingTop: 0,
-  },
-  fullDescriptionText: {
-    display: "flex",
-  },
-
-  minimalContainer: {
-    flexDirection: "column",
-    backgroundColor: Colors.backgroundElement,
-    flexGrow: 0,
-    margin: Values.Margin,
-    padding: 0,
-    borderRadius: Values.Radius,
-    maxHeight: 220,
-    maxWidth: 220,
-  },
-  minimalContainerPressed: {
-    backgroundColor: Colors.backgroundSelected,
-    transform: [{ scale: 0.98 }],
-  },
-  minimalImage: {
-    width: 200,
-    height: 100,
-    position: "relative",
-    margin: Values.Margin,
-    padding: Values.Padding,
-    borderRadius: Values.Radius,
-  },
-  minimalMainTextView: {
-    marginLeft: 0,
-    maxWidth: 220,
-    maxHeight: 120,
-    padding: Values.Padding,
-  },
-  minimalTitleText: {
-    fontSize: Values.TitleSize,
-    fontWeight: "bold",
-    color: Colors.primary,
-  },
-  minimalInfoView: {
-    flexGrow: 0,
-    paddingLeft: 0,
-    paddingTop: Values.HalfMargin,
-  },
-  minimalDescriptionText: {
-    display: "none",
-  },
-});
-
-export const PressableStyles = StyleSheet.create({
-  notPressed: {
-    maxWidth: 220,
-    width: 220,
-    backgroundColor: Colors.backgroundElement,
-    margin: Values.Margin,
-    borderRadius: Values.Radius,
-  },
-  pressed: {
-    backgroundColor: Colors.backgroundSelected,
-    transform: [{ scale: 0.98 }],
-  },
-
-  FilterChipsS: {
-    backgroundColor: Colors.secondary,
-    margin: Values.HalfMargin,
-    padding: Values.HalfPadding,
-    borderRadius: Values.Radius,
-  },
-
-  FilterChipsUnS: {},
-});
-
-export const DetailsStyles = StyleSheet.create({
-  General: {
-    flex: 1,
-    marginTop: 35,
-    backgroundColor: Colors.background,
-  },
-
-  Image: {
-    height: 200,
-    margin: Values.DoubleMargin,
-    borderRadius: Values.Radius,
-  },
-
-  Title: {
-    fontSize: Values.TitleSize,
-    fontWeight: "bold",
-    color: Colors.primary,
-
-    marginRight: Values.DoubleMargin,
-  },
-});
-
-export const ProfileStyle = StyleSheet.create({
-  global: {
-    paddingLeft: 10,
-    paddingRight: 10,
-  },
-
-  GeneralText: {
-    color: Colors.primary,
-  },
-
-  Name: {
-    fontWeight: "black",
-    fontSize: 30,
-    color: Colors.primary,
-  },
-
-  image: {
-    width: 100,
-    height: 100,
-    position: "relative",
-    margin: 2.5,
-    borderRadius: 100,
-  },
-
-  userInfo: {
-    backgroundColor: Colors.backgroundElement,
-
-    borderTopWidth: Values.borderWith,
-    borderRightWidth: Values.borderWith,
-    borderLeftWidth: Values.borderWith,
-
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-
-    borderColor: Colors.backgroundSelected,
-
-    paddingBottom: 1000,
-    paddingLeft: 10,
-  },
-
-  pressable: {
-    color: Colors.tertiary,
-    backgroundColor: Colors.secondary,
-
-    height: 25,
-    width: 100,
-    borderRadius: 100,
-
-    alignItems: "center",
-    alignSelf: "center",
-    marginLeft: 140,
-  },
-});
-
-export const styles = StyleSheet.create({
-  boton: {
-    backgroundColor: "#10b981",
-    padding: 12,
-    borderRadius: 8,
-    alignItems: "center",
-    marginVertical: 8,
-  },
-  texto: {
-    color: "#ffffff",
-    fontWeight: "bold",
-    fontSize: 16,
-  },
-});
-
-export const styless = StyleSheet.create({
-  container: { flex: 1, justifyContent: "center", padding: 20 },
-  title: {
-    fontSize: 24,
-    fontWeight: "bold",
-    marginBottom: 20,
-    textAlign: "center",
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: "#ccc",
-    padding: 15,
-    borderRadius: 8,
-    marginBottom: 5,
-  },
-  inputError: { borderColor: "red" },
-  errorText: { color: "red", marginBottom: 10 },
-  button: {
-    backgroundColor: Colors.secondary,
-    padding: 15,
-    borderRadius: 8,
-    alignItems: "center",
-    marginTop: 10,
-  },
-  buttonDisabled: { backgroundColor: "#a1caff" },
-  buttonText: { color: "#fff", fontWeight: "bold" },
-  cancelButton: { padding: 15, alignItems: "center", marginTop: 10 },
-  cancelButtonText: { color: Colors.tertiary, fontWeight: "bold" },
-});
-
-export const stylesSheets = StyleSheet.create({
-  image: {
-    width: 300,
-    height: 150,
-    alignSelf: "center",
-    alignItems: "center",
-    position: "relative",
-    margin: 2.5,
-    borderRadius: 20,
-  },
-  MainTextView: {
-    marginLeft: 10,
-    maxWidth: 200,
-    maxHeight: 100,
-  },
-  TitleText: {
-    fontSize: 25,
-    fontWeight: "bold",
-    color: Colors.text,
-  },
-  InfoView: {
-    flexGrow: 100,
-    paddingLeft: 15,
-    flexShrink: 1,
-  },
-});
-
-export const stylesl = StyleSheet.create({
-  container: { flex: 1, justifyContent: "center", padding: 20 },
-  title: {
-    fontSize: 24,
-    fontWeight: "bold",
-    marginBottom: 20,
-    textAlign: "center",
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: "#ccc",
-    padding: 15,
-    borderRadius: 8,
-    marginBottom: 5,
-  },
-  inputError: { borderColor: "red" },
-  errorText: { color: "red", marginBottom: 10 },
-  button: {
-    backgroundColor: Colors.secondary,
-    padding: 15,
-    borderRadius: 8,
-    alignItems: "center",
-  },
-  buttonText: { color: "#fff", fontWeight: "bold" },
-
-  recoveryButton: {
-    marginTop: 15,
-    alignItems: "center",
-  },
-  recoveryButtonText: {
-    color: Colors.tertiary,
-    fontSize: 14,
-    fontWeight: "500",
   },
 });
 
@@ -324,23 +15,23 @@ export const Styletx = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.background,
     color: Colors.text,
-    marginTop: 35,
+    marginTop: LAYOUT.topOffset,
   },
 });
 
 export const globalStyles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: Colors.background,
     paddingTop: Platform.OS === "android" ? StatusBar.currentHeight : 0,
   },
   screenContainer: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: Colors.background,
   },
   contentPadding: {
-    paddingHorizontal: SPACING.md,
-    paddingTop: SPACING.md,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.lg,
   },
   rowBetween: {
     flexDirection: "row",
@@ -354,72 +45,72 @@ export const globalStyles = StyleSheet.create({
 
   heroTitle: {
     fontFamily: FONTS.extraBold,
-    fontSize: 28,
-    color: COLORS.textPrimary,
+    fontSize: LAYOUT.headingLg,
+    color: Colors.primary,
     letterSpacing: -0.5,
   },
   sectionTitle: {
     fontFamily: FONTS.bold,
-    fontSize: 18,
-    color: COLORS.textPrimary,
+    fontSize: LAYOUT.headingSm,
+    color: Colors.primary,
     marginBottom: SPACING.sm,
   },
   cardTitle: {
     fontFamily: FONTS.bold,
-    fontSize: 16,
-    color: COLORS.textPrimary,
+    fontSize: LAYOUT.bodyLg,
+    color: Colors.primary,
   },
   subtitle: {
     fontFamily: FONTS.regular,
-    fontSize: 14,
-    color: COLORS.textSecondary,
+    fontSize: LAYOUT.bodySm,
+    color: Colors.textSecondary,
     lineHeight: 20,
   },
   priceText: {
     fontFamily: FONTS.extraBold,
-    fontSize: 18,
-    color: COLORS.secondary,
+    fontSize: LAYOUT.headingSm,
+    color: Colors.secondary,
   },
   priceUnit: {
     fontFamily: FONTS.regular,
-    fontSize: 12,
-    color: COLORS.textSecondary,
+    fontSize: LAYOUT.micro,
+    color: Colors.textSecondary,
   },
 
   chip: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: SPACING.md,
+    backgroundColor: Colors.backgroundElement,
+    paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.sm,
     borderRadius: RADIUS.full,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    borderWidth: LAYOUT.borderWidthThin,
+    borderColor: Colors.border,
     marginRight: SPACING.sm,
   },
   chipActive: {
-    backgroundColor: COLORS.secondary,
-    borderColor: COLORS.secondary,
+    backgroundColor: Colors.secondary,
+    borderColor: Colors.secondary,
   },
   chipText: {
     fontFamily: FONTS.semiBold,
-    fontSize: 13,
-    color: COLORS.textSecondary,
+    fontSize: LAYOUT.caption,
+    color: Colors.textSecondary,
   },
   chipTextActive: {
-    color: COLORS.textInverse,
+    color: Colors.onSecondary,
   },
 
   posadaCard: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: Colors.backgroundElement,
     borderRadius: RADIUS.lg,
-    marginBottom: SPACING.md,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
+    marginBottom: SPACING.lg,
+    borderWidth: LAYOUT.borderWidthThin,
+    borderColor: Colors.border,
+    shadowColor: Colors.primaryContainer,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: SPACING.md,
     elevation: 4,
   },
   posadaCardImage: {
@@ -429,263 +120,343 @@ export const globalStyles = StyleSheet.create({
     borderTopRightRadius: RADIUS.lg,
   },
   posadaCardBody: {
-    padding: SPACING.md,
+    padding: SPACING.lg,
   },
 
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: COLORS.surface,
+    backgroundColor: Colors.backgroundElement,
     borderRadius: RADIUS.full,
-    paddingHorizontal: SPACING.md,
+    paddingHorizontal: SPACING.lg,
     height: 52,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    shadowColor: "#000",
+    borderWidth: LAYOUT.borderWidthThin,
+    borderColor: Colors.border,
+    shadowColor: Colors.primaryContainer,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
+    shadowOpacity: 0.08,
+    shadowRadius: SPACING.sm,
     elevation: 3,
   },
   inputField: {
     fontFamily: FONTS.regular,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    backgroundColor: Colors.backgroundElement,
+    borderWidth: LAYOUT.borderWidthThin,
+    borderColor: Colors.border,
     borderRadius: RADIUS.md,
-    paddingHorizontal: SPACING.md,
+    paddingHorizontal: SPACING.lg,
     height: 52,
-    fontSize: 15,
-    color: COLORS.textPrimary,
+    fontSize: LAYOUT.bodyMd,
+    color: Colors.text,
   },
 
   btnPrimary: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: Colors.secondary,
     borderRadius: RADIUS.md,
     height: 50,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: SPACING.lg,
-    shadowColor: COLORS.primary,
+    paddingHorizontal: SPACING.xxl,
+    shadowColor: Colors.primaryContainer,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
+    shadowOpacity: 0.1,
+    shadowRadius: SPACING.sm,
     elevation: 4,
   },
   btnPrimaryText: {
     fontFamily: FONTS.bold,
-    color: COLORS.textInverse,
-    fontSize: 15,
+    color: Colors.onSecondary,
+    fontSize: LAYOUT.bodyMd,
   },
 
   badge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs,
     borderRadius: RADIUS.full,
   },
   badgeSuccess: {
-    backgroundColor: COLORS.successBg,
+    backgroundColor: Colors.secondaryContainer,
   },
   badgeSuccessText: {
     fontFamily: FONTS.bold,
-    color: COLORS.success,
-    fontSize: 12,
+    color: Colors.secondary,
+    fontSize: LAYOUT.micro,
   },
 });
 
-const stylesg = StyleSheet.create({
-  centeredState: {
-    justifyContent: "center",
+// Catálogo, exploración, detalles e interacciones
+export const stylesE = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.background,
+    paddingTop: SPACING.sm,
+  },
+  searchSection: {
+    paddingHorizontal: SPACING.lg,
+    marginBottom: SPACING.sm,
+  },
+  searchBox: {
+    flexDirection: "row",
     alignItems: "center",
-  },
-  scrollContent: {
-    paddingBottom: SPACING.lg,
-  },
-  coverWrapper: {
-    position: "relative",
-    width: "100%",
-    height: 150,
-    borderTopLeftRadius: RADIUS.lg,
-    borderTopRightRadius: RADIUS.lg,
-    overflow: "hidden",
-  },
-  coverImage: {
-    width: "100%",
-    height: "100%",
-  },
-  coverLoadingOverlay: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    backgroundColor: "rgba(0,0,0,0.45)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  coverActionBtn: {
-    position: "absolute",
-    right: SPACING.sm,
-    bottom: SPACING.sm,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 6,
+    height: 46,
+    backgroundColor: Colors.backgroundElement,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
     borderRadius: RADIUS.full,
+    paddingHorizontal: SPACING.lg,
+    gap: SPACING.sm,
   },
-  coverActionText: {
-    color: COLORS.textPrimary,
-    fontSize: 12,
-    fontWeight: "600",
+  searchIcon: {
+    fontSize: LAYOUT.bodyLg,
   },
-  profileCardBody: {
+  searchInput: {
+    flex: 1,
+    height: "100%",
+    fontFamily: FONTS.regular,
+    fontSize: LAYOUT.bodySm,
+    color: Colors.text,
+  },
+  clearSearchBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: RADIUS.full,
+    backgroundColor: Colors.background,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  clearSearchText: {
+    fontFamily: FONTS.bold,
+    fontSize: LAYOUT.micro,
+    color: Colors.primary,
+  },
+  ytChipsBar: {
+    borderBottomWidth: LAYOUT.borderWidthThin,
+    borderBottomColor: Colors.border,
+    paddingBottom: SPACING.sm,
+    marginBottom: 6,
+    gap: 6,
+  },
+  quickChipsRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    paddingHorizontal: SPACING.lg,
+    gap: SPACING.sm,
+  },
+  ytChip: {
+    height: 34,
+    paddingHorizontal: 14,
+    borderRadius: RADIUS.md,
+    backgroundColor: Colors.backgroundElement,
+    borderWidth: LAYOUT.borderWidthThin,
+    borderColor: Colors.secondary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  ytChipActive: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  ytChipText: {
+    fontFamily: FONTS.semiBold,
+    fontSize: LAYOUT.caption,
+    color: Colors.primary,
+  },
+  ytChipTextActive: {
+    color: Colors.onPrimary,
+  },
+  summaryRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.xs,
+  },
+  resultsText: {
+    fontFamily: FONTS.semiBold,
+    fontSize: LAYOUT.micro,
+    color: Colors.text,
+  },
+  clearLinkText: {
+    fontFamily: FONTS.semiBold,
+    fontSize: LAYOUT.micro,
+    color: Colors.secondary,
+  },
+  listContent: {
+    paddingHorizontal: SPACING.lg,
+    paddingTop: 6,
+    paddingBottom: SPACING.lg,
+    gap: SPACING.sm,
+  },
+  innCardWrapper: {
+    backgroundColor: Colors.backgroundElement,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+    padding: SPACING.sm,
+  },
+  centeredBox: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  emptyBox: {
+    marginTop: SPACING.lg,
+    padding: SPACING.xxl,
+    borderRadius: RADIUS.lg,
+    backgroundColor: Colors.backgroundElement,
+    borderWidth: LAYOUT.borderWidthThin,
+    borderColor: Colors.border,
+    alignItems: "center",
+  },
+  emptyTitle: {
+    fontFamily: FONTS.bold,
+    fontSize: LAYOUT.bodyMd,
+    color: Colors.primary,
+    marginBottom: SPACING.xs,
+  },
+  emptySubtitle: {
+    fontFamily: FONTS.regular,
+    fontSize: LAYOUT.caption,
+    color: Colors.textSecondary,
+    textAlign: "center",
+  },
+  pressed: {
+    opacity: 0.85,
+  },
+});
+
+export const InventoryStyles = StyleSheet.create({
+  fullContainer: {
+    flexDirection: "row",
+    backgroundColor: Colors.backgroundElement,
+    flexGrow: 100,
+    margin: SPACING.md,
+    padding: SPACING.md,
+    borderRadius: RADIUS.xxl,
+    maxHeight: 250,
+    maxWidth: "100%",
+  },
+  fullContainerPressed: {
+    backgroundColor: Colors.backgroundSelected,
+    transform: [{ scale: 1 }],
+  },
+  fullImage: {
+    width: 100,
+    height: 100,
+    position: "relative",
+    margin: SPACING.hairline,
+    padding: 0,
+    borderRadius: RADIUS.xl,
+  },
+  fullMainTextView: {
+    marginLeft: SPACING.md,
+    maxWidth: 200,
+    maxHeight: 100,
+    padding: 0,
+  },
+  fullTitleText: {
+    fontSize: 25,
+    fontWeight: "bold",
+    color: Colors.primary,
+  },
+  fullInfoView: {
+    flexGrow: 100,
+    paddingLeft: SPACING.lg,
+    paddingTop: 0,
+  },
+  fullDescriptionText: {
+    display: "flex",
+  },
+
+  minimalContainer: {
+    flexDirection: "column",
+    backgroundColor: Colors.backgroundElement,
+    flexGrow: 0,
+    margin: SPACING.md,
+    padding: 0,
+    borderRadius: RADIUS.sm,
+    maxHeight: 220,
+    maxWidth: 220,
+  },
+  minimalContainerPressed: {
+    backgroundColor: Colors.backgroundSelected,
+    transform: [{ scale: LAYOUT.scalePressed }],
+  },
+  minimalImage: {
+    width: 200,
+    height: 100,
+    position: "relative",
+    margin: SPACING.md,
+    padding: SPACING.md,
+    borderRadius: RADIUS.sm,
+  },
+  minimalMainTextView: {
+    marginLeft: 0,
+    maxWidth: 220,
+    maxHeight: 120,
     padding: SPACING.md,
   },
-  avatarSection: {
-    alignItems: "center",
-    marginTop: -56,
-    marginBottom: SPACING.md,
-  },
-  avatarWrapper: {
-    position: "relative",
-    width: 112,
-    height: 112,
-    borderRadius: RADIUS.full,
-  },
-  avatarPressed: {
-    opacity: 0.9,
-    transform: [{ scale: 0.98 }],
-  },
-  avatarImage: {
-    width: 112,
-    height: 112,
-    borderRadius: RADIUS.full,
-    borderWidth: 3,
-    borderColor: COLORS.surface,
-  },
-  avatarLoadingOverlay: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    borderRadius: RADIUS.full,
-    backgroundColor: "rgba(0,0,0,0.45)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  editBadge: {
-    position: "absolute",
-    right: 2,
-    bottom: 2,
-    width: 32,
-    height: 32,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.secondary,
-    borderWidth: 2,
-    borderColor: COLORS.surface,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  editBadgeText: {
-    color: COLORS.textInverse,
-    fontSize: 14,
+  minimalTitleText: {
+    fontSize: LAYOUT.titleSize,
     fontWeight: "bold",
+    color: Colors.primary,
   },
-  changePhotoBtn: {
-    marginTop: SPACING.sm,
-    paddingVertical: 4,
-    paddingHorizontal: SPACING.sm,
+  minimalInfoView: {
+    flexGrow: 0,
+    paddingLeft: 0,
+    paddingTop: SPACING.sm,
   },
-  changePhotoText: {
-    color: COLORS.secondary,
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  statusBadge: {
-    marginTop: SPACING.xs ?? 6,
-  },
-  identityBlock: {
-    alignItems: "center",
-    paddingBottom: SPACING.md,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  emailTitle: {
-    fontSize: 22,
-    textAlign: "center",
-    marginBottom: 4,
-  },
-  infoSection: {
-    marginVertical: SPACING.md,
-  },
-  infoRow: {
-    paddingVertical: SPACING.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  infoRowLast: {
-    paddingVertical: SPACING.sm,
-  },
-  editProfileBtn: {
-    marginTop: SPACING.sm,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.background,
-    borderRadius: RADIUS.md,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  editProfileBtnText: {
-    color: COLORS.textPrimary,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  formSection: {
-    marginVertical: SPACING.md,
-    gap: SPACING.sm,
-  },
-  fieldGroup: {
-    marginBottom: 4,
-  },
-  inputSpacing: {
-    marginTop: 6,
-  },
-  editActionsRow: {
-    flexDirection: "row",
-    gap: SPACING.sm,
-    marginTop: 4,
-  },
-  flexOne: {
-    flex: 1,
-  },
-  secondaryBtn: {
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.background,
-    borderRadius: RADIUS.md,
-    height: 50,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: SPACING.md,
-  },
-  secondaryBtnText: {
-    color: COLORS.textSecondary,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  logoutButton: {
-    marginTop: SPACING.xs ?? 4,
-    borderRadius: RADIUS.full,
-  },
-  btnPressed: {
-    opacity: 0.9,
-    transform: [{ scale: 0.99 }],
+  minimalDescriptionText: {
+    display: "none",
   },
 });
 
+export const DetailsStyles = StyleSheet.create({
+  General: {
+    flex: 1,
+    marginTop: LAYOUT.topOffset,
+    backgroundColor: Colors.background,
+  },
+
+  Image: {
+    height: 200,
+    margin: SPACING.xl,
+    borderRadius: RADIUS.sm,
+  },
+
+  Title: {
+    fontSize: LAYOUT.titleSize,
+    fontWeight: "bold",
+    color: Colors.primary,
+
+    marginRight: SPACING.xl,
+  },
+});
+
+export const PressableStyles = StyleSheet.create({
+  notPressed: {
+    maxWidth: 220,
+    width: 220,
+    backgroundColor: Colors.backgroundElement,
+    margin: SPACING.md,
+    borderRadius: RADIUS.sm,
+  },
+  pressed: {
+    backgroundColor: Colors.backgroundSelected,
+    transform: [{ scale: LAYOUT.scalePressed }],
+  },
+
+  FilterChipsS: {
+    backgroundColor: Colors.secondary,
+    margin: SPACING.sm,
+    padding: SPACING.sm,
+    borderRadius: RADIUS.sm,
+  },
+
+  FilterChipsUnS: {},
+});
+
+// Perfil y edición de cuenta
 export const stylesP = StyleSheet.create({
   centeredState: {
     justifyContent: "center",
@@ -698,7 +469,7 @@ export const stylesP = StyleSheet.create({
     position: "relative",
     width: "100%",
     height: 175,
-    backgroundColor: COLORS.primary,
+    backgroundColor: Colors.primary,
   },
   coverPressable: {
     width: "100%",
@@ -714,7 +485,8 @@ export const stylesP = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: "rgba(52, 93, 167, 0.25)",
+    backgroundColor: Colors.surfaceLow,
+    opacity: 0.35,
   },
   coverLoadingOverlay: {
     position: "absolute",
@@ -722,28 +494,28 @@ export const stylesP = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: "rgba(19, 41, 75, 0.55)",
+    backgroundColor: Colors.surfaceHigh,
     justifyContent: "center",
     alignItems: "center",
   },
   coverActionBtn: {
     position: "absolute",
-    right: SPACING.md,
+    right: SPACING.lg,
     bottom: SPACING.sm,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.secondary,
+    backgroundColor: Colors.backgroundElement,
+    borderWidth: LAYOUT.borderWidthThin,
+    borderColor: Colors.secondary,
     paddingHorizontal: SPACING.sm,
     paddingVertical: 6,
     borderRadius: RADIUS.full,
   },
   coverActionText: {
     fontFamily: FONTS.semiBold,
-    color: COLORS.primary,
-    fontSize: 12,
+    color: Colors.primary,
+    fontSize: LAYOUT.micro,
   },
   tiktokBody: {
-    paddingHorizontal: SPACING.md,
+    paddingHorizontal: SPACING.lg,
   },
   avatarHeaderRow: {
     flexDirection: "row",
@@ -760,14 +532,14 @@ export const stylesP = StyleSheet.create({
   },
   avatarPressed: {
     opacity: 0.9,
-    transform: [{ scale: 0.98 }],
+    transform: [{ scale: LAYOUT.scalePressed }],
   },
   avatarImage: {
     width: 96,
     height: 96,
     borderRadius: RADIUS.full,
-    borderWidth: 3,
-    borderColor: COLORS.surface,
+    borderWidth: LAYOUT.borderWidthThick,
+    borderColor: Colors.backgroundElement,
   },
   avatarLoadingOverlay: {
     position: "absolute",
@@ -776,7 +548,7 @@ export const stylesP = StyleSheet.create({
     bottom: 0,
     left: 0,
     borderRadius: RADIUS.full,
-    backgroundColor: "rgba(19, 41, 75, 0.55)",
+    backgroundColor: Colors.surfaceHigh,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -787,77 +559,77 @@ export const stylesP = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.secondary,
-    borderWidth: 2,
-    borderColor: COLORS.surface,
+    backgroundColor: Colors.secondary,
+    borderWidth: LAYOUT.borderWidth,
+    borderColor: Colors.backgroundElement,
     justifyContent: "center",
     alignItems: "center",
   },
   plusBadgeText: {
     fontFamily: FONTS.bold,
-    color: COLORS.textInverse,
-    fontSize: 16,
+    color: Colors.onSecondary,
+    fontSize: LAYOUT.bodyLg,
     lineHeight: 18,
   },
   statusBadge: {
     marginBottom: 6,
   },
   nameSection: {
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.lg,
   },
   displayName: {
-    fontSize: 22,
-    color: COLORS.primary,
+    fontSize: LAYOUT.headingMd,
+    color: Colors.primary,
   },
   handleText: {
     fontFamily: FONTS.semiBold,
-    fontSize: 13,
-    color: COLORS.secondary,
+    fontSize: LAYOUT.caption,
+    color: Colors.secondary,
     marginTop: 2,
   },
   tiktokActionsRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING.sm,
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.lg,
   },
   tiktokEditBtn: {
     height: 44,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.secondary,
+    backgroundColor: Colors.backgroundElement,
+    borderWidth: LAYOUT.borderWidthThin,
+    borderColor: Colors.secondary,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: SPACING.md,
+    paddingHorizontal: SPACING.lg,
   },
   tiktokEditBtnText: {
     fontFamily: FONTS.bold,
-    fontSize: 14,
-    color: COLORS.primary,
+    fontSize: LAYOUT.bodySm,
+    color: Colors.primary,
   },
   oceanPrimaryBtn: {
     height: 50,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.primary,
+    backgroundColor: Colors.primary,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: SPACING.md,
+    paddingHorizontal: SPACING.lg,
   },
   oceanPrimaryBtnText: {
     fontFamily: FONTS.bold,
-    fontSize: 15,
-    color: COLORS.textInverse,
+    fontSize: LAYOUT.bodyMd,
+    color: Colors.onPrimary,
   },
   cardBox: {
-    padding: SPACING.md,
-    marginBottom: SPACING.md,
-    borderColor: COLORS.border,
+    padding: SPACING.lg,
+    marginBottom: SPACING.lg,
+    borderColor: Colors.border,
   },
   infoRow: {
     paddingVertical: SPACING.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomWidth: LAYOUT.borderWidthThin,
+    borderBottomColor: Colors.border,
   },
   infoRowLast: {
     paddingVertical: SPACING.sm,
@@ -871,7 +643,7 @@ export const stylesP = StyleSheet.create({
   editActionsRow: {
     flexDirection: "row",
     gap: SPACING.sm,
-    marginTop: SPACING.md,
+    marginTop: SPACING.lg,
   },
   compactBtn: {
     height: 44,
@@ -880,30 +652,30 @@ export const stylesP = StyleSheet.create({
     flex: 1,
   },
   favoritesSection: {
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.lg,
   },
   favoritesHeader: {
     marginBottom: 6,
   },
   favoritesCountBadge: {
     fontFamily: FONTS.semiBold,
-    fontSize: 12,
-    color: COLORS.primary,
-    backgroundColor: COLORS.background,
+    fontSize: LAYOUT.micro,
+    color: Colors.primary,
+    backgroundColor: Colors.background,
     paddingHorizontal: SPACING.sm,
     paddingVertical: 3,
     borderRadius: RADIUS.full,
   },
   favoritesScroll: {
-    paddingTop: 4,
-    paddingBottom: 4,
+    paddingTop: SPACING.xs,
+    paddingBottom: SPACING.xs,
     gap: SPACING.sm,
   },
   favoriteCard: {
     width: 210,
     marginBottom: 0,
     overflow: "hidden",
-    borderColor: COLORS.border,
+    borderColor: Colors.border,
   },
   favoriteImage: {
     width: "100%",
@@ -915,51 +687,51 @@ export const stylesP = StyleSheet.create({
     padding: SPACING.sm,
   },
   favoriteSub: {
-    fontSize: 12,
+    fontSize: LAYOUT.micro,
     marginTop: 2,
-    color: COLORS.secondary,
+    color: Colors.secondary,
   },
   favoritesEmptyCard: {
-    padding: SPACING.md,
+    padding: SPACING.lg,
     alignItems: "center",
     marginBottom: 0,
-    backgroundColor: COLORS.background,
-    borderColor: COLORS.border,
+    backgroundColor: Colors.background,
+    borderColor: Colors.border,
   },
   emptySubtext: {
     textAlign: "center",
-    marginTop: 4,
+    marginTop: SPACING.xs,
   },
   logoutButton: {
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.secondary,
+    backgroundColor: Colors.secondary,
   },
   btnPressed: {
     opacity: 0.9,
-    transform: [{ scale: 0.99 }],
+    transform: [{ scale: LAYOUT.scalePressedSoft }],
   },
   fullscreenBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(19, 41, 75, 0.96)",
+    backgroundColor: Colors.primary,
     justifyContent: "center",
     alignItems: "center",
   },
   fullscreenCloseBtn: {
     position: "absolute",
     top: 48,
-    right: SPACING.md,
+    right: SPACING.lg,
     zIndex: 10,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.secondary,
-    paddingHorizontal: SPACING.md,
+    backgroundColor: Colors.backgroundElement,
+    borderWidth: LAYOUT.borderWidthThin,
+    borderColor: Colors.secondary,
+    paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.sm,
     borderRadius: RADIUS.full,
   },
   fullscreenCloseText: {
     fontFamily: FONTS.bold,
-    fontSize: 14,
-    color: COLORS.primary,
+    fontSize: LAYOUT.bodySm,
+    color: Colors.primary,
   },
   fullscreenImageArea: {
     width: "100%",
@@ -974,139 +746,179 @@ export const stylesP = StyleSheet.create({
   },
 });
 
-export const stylesE = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-    paddingTop: SPACING.sm,
+export const ProfileStyle = StyleSheet.create({
+  global: {
+    paddingLeft: SPACING.md,
+    paddingRight: SPACING.md,
   },
-  searchSection: {
-    paddingHorizontal: SPACING.md,
-    marginBottom: SPACING.sm,
+
+  GeneralText: {
+    color: Colors.primary,
   },
-  searchBox: {
-    flexDirection: "row",
+
+  Name: {
+    fontWeight: "black",
+    fontSize: LAYOUT.titleSize,
+    color: Colors.primary,
+  },
+
+  image: {
+    width: 100,
+    height: 100,
+    position: "relative",
+    margin: SPACING.hairline,
+    borderRadius: RADIUS.pill,
+  },
+
+  userInfo: {
+    backgroundColor: Colors.backgroundElement,
+
+    borderTopWidth: LAYOUT.borderWidth,
+    borderRightWidth: LAYOUT.borderWidth,
+    borderLeftWidth: LAYOUT.borderWidth,
+
+    borderTopLeftRadius: RADIUS.xl,
+    borderTopRightRadius: RADIUS.xl,
+
+    borderColor: Colors.backgroundSelected,
+
+    paddingBottom: 1000,
+    paddingLeft: SPACING.md,
+  },
+
+  pressable: {
+    color: Colors.tertiary,
+    backgroundColor: Colors.secondary,
+
+    height: 25,
+    width: 100,
+    borderRadius: RADIUS.pill,
+
     alignItems: "center",
-    height: 46,
-    backgroundColor: COLORS.surface,
+    alignSelf: "center",
+    marginLeft: 140,
+  },
+});
+
+// Paneles de posadero y administración
+export const OwnerDashboardStyles = StyleSheet.create({
+  screenBg: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  scrollContent: {
+    paddingBottom: SPACING.scrollBottom,
+    gap: SPACING.sm,
+  },
+  heroBanner: {
+    backgroundColor: Colors.primary,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.lg,
+    marginBottom: SPACING.xs,
     borderWidth: 1.5,
-    borderColor: COLORS.accent,
+    borderColor: Colors.tertiaryContainer,
+  },
+  heroBadge: {
+    alignSelf: "flex-start",
+    backgroundColor: Colors.secondary,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.xs,
     borderRadius: RADIUS.full,
-    paddingHorizontal: SPACING.md,
-    gap: 8,
+    marginBottom: 6,
   },
-  searchIcon: {
-    fontSize: 16,
-  },
-  searchInput: {
-    flex: 1,
-    height: "100%",
-    fontFamily: FONTS.regular,
-    fontSize: 14,
-    color: COLORS.textPrimary,
-  },
-  clearSearchBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.background,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  clearSearchText: {
+  heroBadgeText: {
     fontFamily: FONTS.bold,
-    fontSize: 12,
-    color: COLORS.primary,
+    fontSize: 10,
+    letterSpacing: 1,
+    color: Colors.onSecondary,
+  },
+  heroBannerTitle: {
+    fontFamily: FONTS.bold,
+    fontSize: LAYOUT.headingMd,
+    color: Colors.onPrimary,
+    marginBottom: 6,
+  },
+  heroBannerSubtitle: {
+    fontFamily: FONTS.regular,
+    fontSize: LAYOUT.caption,
+    color: Colors.neutral,
   },
   ytChipsBar: {
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.accent,
+    borderBottomWidth: LAYOUT.borderWidthThin,
+    borderBottomColor: Colors.border,
     paddingBottom: SPACING.sm,
-    marginBottom: SPACING.xs ?? 6,
+    marginBottom: SPACING.xs,
     gap: 6,
   },
   quickChipsRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-    paddingHorizontal: SPACING.md,
-    gap: 8,
+    gap: SPACING.sm,
   },
   ytChip: {
     height: 34,
     paddingHorizontal: 14,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.secondary,
+    backgroundColor: Colors.backgroundElement,
+    borderWidth: LAYOUT.borderWidthThin,
+    borderColor: Colors.secondary,
     alignItems: "center",
     justifyContent: "center",
   },
   ytChipActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
   },
   ytChipText: {
     fontFamily: FONTS.semiBold,
-    fontSize: 13,
-    color: COLORS.primary,
+    fontSize: LAYOUT.caption,
+    color: Colors.primary,
   },
   ytChipTextActive: {
-    color: COLORS.textInverse,
+    color: Colors.onPrimary,
   },
-  summaryRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 4,
+  sectionHeading: {
+    fontFamily: FONTS.bold,
+    fontSize: LAYOUT.bodyLg,
+    color: Colors.primary,
+    marginTop: SPACING.xs,
+    marginBottom: 2,
   },
-  resultsText: {
-    fontFamily: FONTS.semiBold,
-    fontSize: 12,
-    color: COLORS.textPrimary,
-  },
-  clearLinkText: {
-    fontFamily: FONTS.semiBold,
-    fontSize: 12,
-    color: COLORS.secondary,
-  },
-  listContent: {
-    paddingHorizontal: SPACING.md,
-    paddingTop: 6,
-    paddingBottom: SPACING.lg,
+  horizontalListContent: {
+    paddingVertical: SPACING.xs,
     gap: SPACING.sm,
   },
-  innCardWrapper: {
-    backgroundColor: COLORS.surface,
+  horizontalCardWrapper: {
+    backgroundColor: Colors.backgroundElement,
     borderRadius: RADIUS.lg,
     borderWidth: 1.5,
-    borderColor: COLORS.accent,
+    borderColor: Colors.border,
     padding: SPACING.sm,
   },
   centeredBox: {
-    flex: 1,
+    paddingVertical: SPACING.lg,
     justifyContent: "center",
     alignItems: "center",
   },
   emptyBox: {
-    marginTop: SPACING.lg,
+    marginTop: SPACING.xs,
     padding: SPACING.lg,
     borderRadius: RADIUS.lg,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.accent,
+    backgroundColor: Colors.backgroundElement,
+    borderWidth: LAYOUT.borderWidthThin,
+    borderColor: Colors.border,
     alignItems: "center",
   },
   emptyTitle: {
     fontFamily: FONTS.bold,
-    fontSize: 15,
-    color: COLORS.primary,
-    marginBottom: 4,
+    fontSize: LAYOUT.bodyMd,
+    color: Colors.primary,
+    marginBottom: SPACING.xs,
   },
   emptySubtitle: {
     fontFamily: FONTS.regular,
-    fontSize: 13,
-    color: COLORS.textSecondary,
+    fontSize: LAYOUT.caption,
+    color: Colors.textSecondary,
     textAlign: "center",
   },
   pressed: {
@@ -1118,99 +930,99 @@ export const AdminStyles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
-    paddingHorizontal: Values.Padding,
-    paddingTop: Values.DoublePadding,
+    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.xl,
   },
   headerTitle: {
-    fontSize: Values.TitleSize,
+    fontSize: LAYOUT.titleSize,
     fontWeight: "bold",
     color: Colors.primary,
-    marginBottom: Values.HalfMargin,
+    marginBottom: SPACING.sm,
   },
   subtitle: {
     color: Colors.textSecondary,
-    marginBottom: Values.Margin,
+    marginBottom: SPACING.md,
   },
   subpanelRow: {
     flexDirection: "row",
-    gap: Values.HalfMargin,
-    marginBottom: Values.Margin,
+    gap: SPACING.sm,
+    marginBottom: SPACING.md,
   },
   filterRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: Values.HalfMargin,
-    marginBottom: Values.Margin,
+    gap: SPACING.sm,
+    marginBottom: SPACING.md,
   },
   card: {
     backgroundColor: Colors.backgroundElement,
-    borderRadius: Values.Radius,
-    padding: Values.Padding,
-    marginBottom: Values.Margin,
-    borderWidth: Values.borderWith,
+    borderRadius: RADIUS.sm,
+    padding: SPACING.md,
+    marginBottom: SPACING.md,
+    borderWidth: LAYOUT.borderWidth,
     borderColor: Colors.backgroundSelected,
   },
   cardSelected: {
     backgroundColor: Colors.backgroundSelected,
-    borderRadius: Values.Radius,
-    padding: Values.Padding,
-    marginBottom: Values.Margin,
-    borderWidth: Values.borderWith,
+    borderRadius: RADIUS.sm,
+    padding: SPACING.md,
+    marginBottom: SPACING.md,
+    borderWidth: LAYOUT.borderWidth,
     borderColor: Colors.primary,
   },
   cardTitle: {
     fontWeight: "bold",
     color: Colors.text,
-    marginBottom: Values.HalfMargin,
+    marginBottom: SPACING.sm,
   },
   cardMeta: {
     color: Colors.textSecondary,
-    marginBottom: Values.HalfMargin,
+    marginBottom: SPACING.sm,
   },
   badgeRow: {
     flexDirection: "row",
-    gap: Values.HalfMargin,
-    marginTop: Values.HalfMargin,
-    marginBottom: Values.HalfMargin,
+    gap: SPACING.sm,
+    marginTop: SPACING.sm,
+    marginBottom: SPACING.sm,
   },
   badge: {
     backgroundColor: Colors.neutral,
     color: Colors.text,
     fontWeight: "bold",
-    paddingHorizontal: Values.HalfPadding,
-    paddingVertical: Values.HalfPadding,
-    borderRadius: Values.Radius,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.sm,
+    borderRadius: RADIUS.sm,
   },
   badgeBlocked: {
     backgroundColor: Colors.tertiary,
     color: Colors.text,
     fontWeight: "bold",
-    paddingHorizontal: Values.HalfPadding,
-    paddingVertical: Values.HalfPadding,
-    borderRadius: Values.Radius,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.sm,
+    borderRadius: RADIUS.sm,
   },
   actionRow: {
     flexDirection: "row",
-    gap: Values.HalfMargin,
-    marginTop: Values.HalfMargin,
+    gap: SPACING.sm,
+    marginTop: SPACING.sm,
   },
   primaryAction: {
     backgroundColor: Colors.primary,
-    paddingHorizontal: Values.Padding,
-    paddingVertical: Values.HalfPadding,
-    borderRadius: Values.Radius,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    borderRadius: RADIUS.sm,
   },
   secondaryAction: {
     backgroundColor: Colors.secondary,
-    paddingHorizontal: Values.Padding,
-    paddingVertical: Values.HalfPadding,
-    borderRadius: Values.Radius,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    borderRadius: RADIUS.sm,
   },
   dangerAction: {
     backgroundColor: Colors.tertiary,
-    paddingHorizontal: Values.Padding,
-    paddingVertical: Values.HalfPadding,
-    borderRadius: Values.Radius,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    borderRadius: RADIUS.sm,
   },
   actionText: {
     color: Colors.neutral,
@@ -1221,6 +1033,121 @@ export const AdminStyles = StyleSheet.create({
     fontWeight: "bold",
   },
   scrollContent: {
-    paddingBottom: Values.DoublePadding * 5,
+    paddingBottom: SPACING.scrollBottom,
+  },
+});
+
+// Formularios y variantes heredadas
+export const styles = StyleSheet.create({
+  boton: {
+    backgroundColor: Colors.secondary,
+    padding: SPACING.md,
+    borderRadius: RADIUS.xs,
+    alignItems: "center",
+    marginVertical: SPACING.sm,
+  },
+  texto: {
+    color: Colors.onSecondary,
+    fontWeight: "bold",
+    fontSize: LAYOUT.bodyLg,
+  },
+});
+
+export const styless = StyleSheet.create({
+  container: { flex: 1, justifyContent: "center", padding: SPACING.xl },
+  title: {
+    fontSize: LAYOUT.headingLg,
+    fontWeight: "bold",
+    marginBottom: SPACING.xl,
+    textAlign: "center",
+    color: Colors.text,
+  },
+  input: {
+    borderWidth: LAYOUT.borderWidthThin,
+    borderColor: Colors.border,
+    padding: SPACING.lg,
+    borderRadius: RADIUS.xs,
+    marginBottom: SPACING.xs,
+    color: Colors.text,
+    backgroundColor: Colors.backgroundElement,
+  },
+  inputError: { borderColor: Colors.error },
+  errorText: { color: Colors.error, marginBottom: SPACING.md },
+  button: {
+    backgroundColor: Colors.secondary,
+    padding: SPACING.lg,
+    borderRadius: RADIUS.xs,
+    alignItems: "center",
+    marginTop: SPACING.md,
+  },
+  buttonDisabled: { backgroundColor: Colors.secondaryContainer },
+  buttonText: { color: Colors.onSecondary, fontWeight: "bold" },
+  cancelButton: { padding: SPACING.lg, alignItems: "center", marginTop: SPACING.md },
+  cancelButtonText: { color: Colors.tertiary, fontWeight: "bold" },
+});
+
+export const stylesSheets = StyleSheet.create({
+  image: {
+    width: 300,
+    height: 150,
+    alignSelf: "center",
+    alignItems: "center",
+    position: "relative",
+    margin: SPACING.hairline,
+    borderRadius: RADIUS.xl,
+  },
+  MainTextView: {
+    marginLeft: SPACING.md,
+    maxWidth: 200,
+    maxHeight: 100,
+  },
+  TitleText: {
+    fontSize: 25,
+    fontWeight: "bold",
+    color: Colors.text,
+  },
+  InfoView: {
+    flexGrow: 100,
+    paddingLeft: SPACING.lg,
+    flexShrink: 1,
+  },
+});
+
+export const stylesl = StyleSheet.create({
+  container: { flex: 1, justifyContent: "center", padding: SPACING.xl },
+  title: {
+    fontSize: LAYOUT.headingLg,
+    fontWeight: "bold",
+    marginBottom: SPACING.xl,
+    textAlign: "center",
+    color: Colors.text,
+  },
+  input: {
+    borderWidth: LAYOUT.borderWidthThin,
+    borderColor: Colors.border,
+    padding: SPACING.lg,
+    borderRadius: RADIUS.xs,
+    marginBottom: SPACING.xs,
+    color: Colors.text,
+    backgroundColor: Colors.backgroundElement,
+  },
+  inputError: { borderColor: Colors.error },
+  errorText: { color: Colors.error, marginBottom: SPACING.md },
+  button: {
+    backgroundColor: Colors.secondary,
+    padding: SPACING.lg,
+    borderRadius: RADIUS.xs,
+    alignItems: "center",
+  },
+  buttonText: { color: Colors.onSecondary, fontWeight: "bold" },
+
+  recoveryButton: {
+    marginTop: SPACING.lg,
+    alignItems: "center",
+  },
+  recoveryButtonText: {
+    color: Colors.tertiary,
+    fontSize: LAYOUT.bodySm,
+    fontWeight: "500",
   },
 });

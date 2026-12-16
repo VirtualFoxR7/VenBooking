@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 import { FlatList } from "react-native-gesture-handler";
-import FilterChips from "@/components/Filters";
+import FilterChips from "@/components/filters";
 import { InnElement, RoomElement, VehicleElement } from "@/components/resources";
 import { PressableStyles, stylesE, stylesl } from "@/constants/global-styles";
 import api from "@/services/axios";

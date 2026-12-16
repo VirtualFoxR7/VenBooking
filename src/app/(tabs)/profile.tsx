@@ -1,4 +1,4 @@
-// Resumen: Resuelve el conflicto de merge del perfil combinando los visuales, portada, favoritos y visor de imagen de la rama con la gestión de sesión, rutas por rol y cambio de contraseña de master.
+// Resumen: Actualiza el componente Profile para usar Colors desde @/constants/colors y FONTS, RADIUS y SPACING desde @/constants/theme, corrigiendo la referencia a COLORS.primary y unificando los colores de la pantalla.
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -16,7 +16,8 @@ import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import PasswordChange from "@/components/forms/auth/password-change";
 import { globalStyles, stylesP } from "@/constants/global-styles";
-import { COLORS, RADIUS, SPACING } from "@/constants/theme";
+import { Colors } from "@/constants/colors";
+import { FONTS, RADIUS, SPACING } from "@/constants/theme";
 import { useFavorites } from "@/context/favorites-context";
 import api from "@/services/axios";
 
@@ -160,7 +161,7 @@ const Profile = () => {
           stylesP.centeredState,
         ]}
       >
-        <ActivityIndicator color={COLORS.primary} />
+        <ActivityIndicator color={Colors.primary} />
       </View>
     );
   }
@@ -334,7 +335,7 @@ const Profile = () => {
 
           {actualizandoFoto === "cover" && (
             <View style={stylesP.coverLoadingOverlay}>
-              <ActivityIndicator color={COLORS.textInverse} />
+              <ActivityIndicator color={Colors.onPrimary} />
             </View>
           )}
 
@@ -375,7 +376,7 @@ const Profile = () => {
 
               {actualizandoFoto === "avatar" && (
                 <View style={stylesP.avatarLoadingOverlay}>
-                  <ActivityIndicator color={COLORS.textInverse} />
+                  <ActivityIndicator color={Colors.onPrimary} />
                 </View>
               )}
 
@@ -433,7 +434,7 @@ const Profile = () => {
                   value={username}
                   onChangeText={setUsername}
                   placeholder="Ingresa tu nombre de usuario"
-                  placeholderTextColor={COLORS.textSecondary}
+                  placeholderTextColor={Colors.textSecondary}
                   style={[globalStyles.inputField, stylesP.inputSpacing]}
                   autoCapitalize="none"
                 />
@@ -445,7 +446,7 @@ const Profile = () => {
                   value={email}
                   onChangeText={setEmail}
                   placeholder="Ingresa tu correo electrónico"
-                  placeholderTextColor={COLORS.textSecondary}
+                  placeholderTextColor={Colors.textSecondary}
                   style={[globalStyles.inputField, stylesP.inputSpacing]}
                   keyboardType="email-address"
                   autoCapitalize="none"
@@ -527,8 +528,8 @@ const Profile = () => {
                     style={({ pressed }) => [
                       stylesP.tiktokEditBtn,
                       {
-                        backgroundColor: "#b45309",
-                        borderColor: "#fbbf24",
+                        backgroundColor: Colors.tertiaryContainer,
+                        borderColor: Colors.tertiary,
                       },
                       pressed && stylesP.btnPressed,
                     ]}
@@ -536,7 +537,7 @@ const Profile = () => {
                     <Text
                       style={[
                         stylesP.tiktokEditBtnText,
-                        { color: "#fffbeb" },
+                        { color: Colors.onTertiary, fontFamily: FONTS.bold },
                       ]}
                     >
                       Revisiones Pendientes
@@ -604,7 +605,7 @@ const Profile = () => {
 
             {cargandoFavoritos ? (
               <View style={[globalStyles.posadaCard, stylesP.favoritesEmptyCard]}>
-                <ActivityIndicator color={COLORS.primary} />
+                <ActivityIndicator color={Colors.primary} />
               </View>
             ) : favoriteData.length > 0 ? (
               <ScrollView

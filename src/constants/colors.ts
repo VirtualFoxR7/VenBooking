@@ -1,32 +1,34 @@
 export const Colors = {
-    text: "#2A1611",
-    background: "#F1F2E3",
-    backgroundElement: "#FFEEDB",
-    backgroundSelected: "#E1C299",
-    textSecondary: "#46483D",
+  primary: "#614740",
+  secondary: "#42655f",
+  tertiary: "#5f4929",
+  neutral: "#ffffff",
 
-    primary: "#7B5E57",
-    secondary: "#B2D8D0",
-    tertiary: "#D2B48C",
-    neutral: "#FFFFF0",
-}
-export const COLORS = {
-  primary: "#345DA7",
-  primaryDark: "#24437A",
-  primaryLight: "#4A72BD",
+  background: "#fafaeb",
+  backgroundElement: "#ffffff",
+  backgroundSelected: "#e3e3d5",
 
-  secondary: "#3B8AC4",
-  accent: "#4BB4DE",
+  text: "#1b1c14",
+  textSecondary: "#504442",
 
-  // Fondos y superficies (con contraste limpio)
-  background: "#F5F8FB",
-  surface: "#FFFFFF",
-  surfaceWarm: "#EFDBCB",
+  onPrimary: "#ffffff",
+  onSecondary: "#ffffff",
+  onTertiary: "#ffffff",
 
-  // Textos
-  textPrimary: "#13294B",
-  textSecondary: "#4A607A",
-  textInverse: "#FFFFFF",
+  primaryContainer: "#7b5e57",
+  secondaryContainer: "#c1e8df",
+  tertiaryContainer: "#79613f",
 
-  border: "#D6E2EC",
+  surfaceLow: "#f4f5e6",
+  surfaceContainer: "#efefe0",
+  surfaceHigh: "#e9e9db",
+
+  border: "#d3c3bf",
+  borderStrong: "#827471",
+
+  error: "#ba1a1a",
+  errorContainer: "#ffdad6",
+  onError: "#ffffff",
+
+  shadowTint: "rgba(123, 94, 87, 0.1)",
 } as const;

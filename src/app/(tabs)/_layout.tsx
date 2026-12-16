@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import * as SecureStore from "expo-secure-store";
-import { Colors } from "@/constants/theme";
+import { Colors } from "@/constants/colors";
 import { Host } from "@expo/ui";
 import { Styletx } from "@/constants/global-styles";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
@@ -68,11 +68,11 @@ export default function TabLayout() {
     <Host style={Styletx.global}>
       <GestureHandlerRootView>
         <NativeTabs
-          backgroundColor={Colors.light.backgroundElement}
-          indicatorColor={Colors.light.secondary}
-          rippleColor={Colors.light.secondary}
-          shadowColor={Colors.light.backgroundSelected}
-          iconColor={Colors.light.primary}
+          backgroundColor={Colors.backgroundElement}
+          indicatorColor={Colors.secondaryContainer}
+          rippleColor={Colors.secondary}
+          shadowColor={Colors.backgroundSelected}
+          iconColor={Colors.primary}
         >
           <NativeTabs.Trigger name="home">
             <NativeTabs.Trigger.Label>home</NativeTabs.Trigger.Label>
