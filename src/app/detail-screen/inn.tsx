@@ -1,6 +1,6 @@
+// Resumen: Actualiza el botón "Atrás" en InnDetails para usar DetailsStyles.backButton y DetailsStyles.backButtonText con fondo rojo y texto blanco.
 import { AdminStyles, DetailsStyles, FormStyles } from "@/constants/global-styles";
 import { Colors } from "@/constants/colors";
-import { SPACING } from "@/constants/theme";
 import { router, useLocalSearchParams } from "expo-router";
 import {
   ActivityIndicator,
@@ -155,8 +155,8 @@ export default function InnDetails() {
   if (!inn) {
     return (
       <View style={DetailsStyles.General}>
-        <TouchableOpacity style={FormStyles.cancelButton} onPress={router.back}>
-          <Text style={FormStyles.cancelButtonText}>Back</Text>
+        <TouchableOpacity style={DetailsStyles.backButton} onPress={router.back}>
+          <Text style={DetailsStyles.backButtonText}>Atrás</Text>
         </TouchableOpacity>
         <Text style={DetailsStyles.detailMeta}>ID Not Found</Text>
       </View>
@@ -165,8 +165,8 @@ export default function InnDetails() {
 
   return (
     <View style={DetailsStyles.General}>
-      <TouchableOpacity style={FormStyles.cancelButton} onPress={router.back}>
-        <Text style={FormStyles.cancelButtonText}>Back</Text>
+      <TouchableOpacity style={DetailsStyles.backButton} onPress={router.back}>
+        <Text style={DetailsStyles.backButtonText}>Atrás</Text>
       </TouchableOpacity>
 
       <View style={DetailsStyles.detailHeaderRow}>

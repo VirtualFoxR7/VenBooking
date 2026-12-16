@@ -1,4 +1,3 @@
-// Resumen: Migra VehicleDetails a DetailsStyles, FormStyles y AdminStyles usando tokens de Colors sin estilos en línea, stylesl ni colores fijos.
 import { AdminStyles, DetailsStyles, FormStyles } from "@/constants/global-styles";
 import { Colors } from "@/constants/colors";
 import api from "@/services/axios";
@@ -183,8 +182,8 @@ export default function VehicleDetails() {
     if (!vehicle) {
         return (
             <View style={DetailsStyles.General}>
-                <TouchableOpacity style={FormStyles.cancelButton} onPress={router.back}>
-                    <Text style={FormStyles.cancelButtonText}>Back</Text>
+                <TouchableOpacity style={DetailsStyles.backButton} onPress={router.back}>
+                    <Text style={FormStyles.cancelButtonText}>Atrás</Text>
                 </TouchableOpacity>
                 <Text style={DetailsStyles.detailMeta}>Vehicle ID Not Found</Text>
             </View>
@@ -193,8 +192,8 @@ export default function VehicleDetails() {
 
     return (
         <View style={DetailsStyles.General}>
-            <TouchableOpacity style={FormStyles.cancelButton} onPress={router.back}>
-                <Text style={FormStyles.cancelButtonText}>Back</Text>
+            <TouchableOpacity style={DetailsStyles.backButton} onPress={router.back}>
+                <Text style={DetailsStyles.backButtonText}>Atrás</Text>
             </TouchableOpacity>
 
             <View style={DetailsStyles.detailHeaderRow}>

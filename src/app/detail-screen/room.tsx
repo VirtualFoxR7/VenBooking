@@ -1,4 +1,4 @@
-// Resumen: Migra RoomDetails a DetailsStyles, FormStyles y AdminStyles usando tokens de Colors sin estilos en línea, stylesl ni colores fijos.
+// Resumen: Actualiza el botón de retroceso en RoomDetails a "Atrás" alineado a la izquierda con DetailsStyles.backButton y FormStyles.cancelButtonText.
 import { AdminStyles, DetailsStyles, FormStyles } from "@/constants/global-styles";
 import { Colors } from "@/constants/colors";
 import api from "@/services/axios";
@@ -163,8 +163,8 @@ export default function RoomDetails() {
     if (!room) {
         return (
             <View style={DetailsStyles.General}>
-                <TouchableOpacity style={FormStyles.cancelButton} onPress={router.back}>
-                    <Text style={FormStyles.cancelButtonText}>Back</Text>
+                <TouchableOpacity style={DetailsStyles.backButton} onPress={router.back}>
+                    <Text style={FormStyles.cancelButtonText}>Atrás</Text>
                 </TouchableOpacity>
                 <Text style={DetailsStyles.detailMeta}>Room ID Not Found</Text>
             </View>
@@ -173,8 +173,8 @@ export default function RoomDetails() {
 
     return (
         <View style={DetailsStyles.General}>
-            <TouchableOpacity style={FormStyles.cancelButton} onPress={router.back}>
-                <Text style={FormStyles.cancelButtonText}>Back</Text>
+            <TouchableOpacity style={DetailsStyles.backButton} onPress={router.back}>
+                <Text style={DetailsStyles.backButtonText}>Atrás</Text>
             </TouchableOpacity>
 
             <View style={DetailsStyles.detailHeaderRow}>

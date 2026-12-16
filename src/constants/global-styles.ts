@@ -469,6 +469,19 @@ export const DetailsStyles = StyleSheet.create({
     },
     blockActionSpacing: {
       marginTop: SPACING.md,
+  },
+    backButton: {
+      alignSelf: "flex-start",
+      backgroundColor: Colors.secondary,
+      borderRadius: RADIUS.md,
+      paddingVertical: SPACING.xs,
+      paddingHorizontal: SPACING.sm,
+      marginBottom: SPACING.xs,
+    },
+    backButtonText: {
+      fontFamily: FONTS.bold,
+      fontSize: LAYOUT.bodySm,
+      color: Colors.onPrimary,
     },
 });
 
