@@ -1,4 +1,3 @@
-// Resumen: Migra TypeScreen a FormStyles reutilizando roleRow y roleOption para cambiar entre InnForm, RoomForm y VehicleForm sin estilos en línea.
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
