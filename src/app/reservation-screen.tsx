@@ -1,4 +1,4 @@
-// Resumen: Migra ReservationScreen a AdminStyles y FormStyles usando tokens de Colors y SPACING, integrando react-native-calendars con la paleta del tema.
+// Resumen: Integra los 6 métodos de pago en ReservationScreen, reemplaza el campo de texto de comprobante por selector de imagen con ImagePicker y sube el comprobante a /api/media/payments tras crear la reservación.
 import { useEffect, useMemo, useState } from "react";
 import {
     ActivityIndicator,
@@ -12,6 +12,8 @@ import {
 import { Calendar, DateData } from "react-native-calendars";
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
+import * as ImagePicker from "expo-image-picker";
+import { Image } from "expo-image";
 import { Colors } from "@/constants/colors";
 import { AdminStyles, FormStyles } from "@/constants/global-styles";
 import { SPACING } from "@/constants/theme";
@@ -22,6 +24,21 @@ import {
     PaymentMethod,
     ReservationStatus,
 } from "@/types/reservation";
+
+interface PickedReceiptAsset {
+    uri: string;
+    fileName: string;
+    mimeType: string;
+}
+
+const PAYMENT_METHOD_OPTIONS: { key: PaymentMethod; label: string }[] = [
+    { key: "mobile_payment", label: "Pago Móvil" },
+    { key: "bank_transfer", label: "Transferencia" },
+    { key: "binance", label: "Binance" },
+    { key: "paypal", label: "PayPal" },
+    { key: "zelle", label: "Zelle" },
+    { key: "zinli", label: "Zinli" },
+];
 
 function addDaysIso(isoDate: string, daysToAdd: number): string {
     const base = new Date(`${isoDate.trim()}T12:00:00`);
@@ -44,6 +61,40 @@ function parseDaysBetween(startStr: string, endStr: string): number {
     return diffDays > 0 ? diffDays : 1;
 }
 
+async function uploadPaymentReceiptAsset(
+    reservationId: number,
+    method: PaymentMethod,
+    asset: PickedReceiptAsset,
+    token: string | null
+): Promise<string | null> {
+    const formData = new FormData();
+    formData.append("reservationId", String(reservationId));
+    formData.append("paymentMethod", method);
+    formData.append("file", {
+        uri: asset.uri,
+        name: asset.fileName,
+        type: asset.mimeType,
+    } as unknown as Blob);
+
+    const headers: Record<string, string> = {
+        "Content-Type": "multipart/form-data",
+    };
+    if (token) {
+        headers.Authorization = `Bearer ${token}`;
+    }
+
+    const response = await api.post("/media/payments", formData, {
+        headers,
+        transformRequest: (data) => data,
+    });
+
+    if (!response.data?.success) {
+        throw new Error(response.data?.message || "No se pudo subir el comprobante de pago");
+    }
+
+    return response.data?.data?.receipt_path ?? null;
+}
+
 export default function ReservationScreen() {
     const params = useLocalSearchParams<{
         assetType?: string;
@@ -58,7 +109,8 @@ export default function ReservationScreen() {
     const [pickingField, setPickingField] = useState<"start" | "end" | null>(null);
     const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("mobile_payment");
     const [referenceCode, setReferenceCode] = useState("");
-    const [receiptPath, setReceiptPath] = useState("");
+    const [receiptAsset, setReceiptAsset] = useState<PickedReceiptAsset | null>(null);
+    const [statusMessage, setStatusMessage] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
 
     const resolvedAssetType: AssetType = useMemo(() => {
@@ -193,6 +245,37 @@ export default function ReservationScreen() {
         []
     );
 
+    const handlePickReceipt = async () => {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+            Alert.alert(
+                "Permiso requerido",
+                "Permite el acceso a la galería para seleccionar el comprobante de pago."
+            );
+            return;
+        }
+
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ["images"],
+            allowsMultipleSelection: false,
+            quality: 0.85,
+        });
+
+        if (!result.canceled && result.assets?.length) {
+            const asset = result.assets[0];
+            const mimeType = asset.mimeType || "image/jpeg";
+            const ext = mimeType.split("/")[1] || "jpg";
+            const fileName =
+                asset.fileName || `receipt-${paymentMethod}-${Date.now()}.${ext}`;
+
+            setReceiptAsset({
+                uri: asset.uri,
+                fileName,
+                mimeType,
+            });
+        }
+    };
+
     const handleSubmitReservation = async () => {
         if (submitting) return;
 
@@ -228,23 +311,39 @@ export default function ReservationScreen() {
             end_date: endDate.trim(),
             payment_method: paymentMethod,
             reference_code: referenceCode.trim() || null,
-            receipt_path: receiptPath.trim() || null,
+            receipt_path: null,
             total_amount: totalAmount,
             status: initialStatus,
         };
 
         setSubmitting(true);
+        setStatusMessage("Registrando reservación...");
         try {
             const response = await api.post("/reservations", payload);
             const createdData = response.data?.data ?? response.data ?? {};
+            const reservationId = Number(createdData?.id ?? 0);
+
+            let savedReceiptPath: string | null = null;
+            if (receiptAsset && reservationId > 0) {
+                setStatusMessage("Subiendo comprobante de pago...");
+                const token = await SecureStore.getItemAsync("userToken");
+                savedReceiptPath = await uploadPaymentReceiptAsset(
+                    reservationId,
+                    paymentMethod,
+                    receiptAsset,
+                    token
+                );
+            }
 
             const createdReservation = {
                 ...payload,
                 ...createdData,
-                id: createdData?.id ?? Date.now(),
+                id: reservationId || createdData?.id || Date.now(),
+                receipt_path: savedReceiptPath ?? createdData?.receipt_path ?? null,
                 status: (createdData?.status as ReservationStatus) || initialStatus,
             };
 
+            setStatusMessage(null);
             Alert.alert(
                 "Reservación enviada",
                 "Tu solicitud quedó en estado Pending para revisión del posadero.",
@@ -263,10 +362,12 @@ export default function ReservationScreen() {
                 ]
             );
         } catch (error: any) {
+            setStatusMessage(null);
             console.error("Error creando reservación:", error);
             const message =
                 error?.response?.data?.message ||
                 error?.response?.data?.error ||
+                error?.message ||
                 "No se pudo completar la reservación.";
             Alert.alert("Error", message);
         } finally {
@@ -343,13 +444,7 @@ export default function ReservationScreen() {
 
             <Text style={FormStyles.fieldLabel}>Método de pago</Text>
             <View style={FormStyles.roleRow}>
-                {(
-                    [
-                        { key: "mobile_payment", label: "Pago Móvil" },
-                        { key: "bank_transfer", label: "Transferencia" },
-                        { key: "binance", label: "Binance" },
-                    ] as const
-                ).map((option) => {
+                {PAYMENT_METHOD_OPTIONS.map((option) => {
                     const selected = paymentMethod === option.key;
                     return (
                         <TouchableOpacity
@@ -380,14 +475,28 @@ export default function ReservationScreen() {
                 placeholderTextColor={Colors.textSecondary}
             />
 
-            <Text style={FormStyles.fieldLabel}>Ruta o comprobante (opcional)</Text>
-            <TextInput
-                style={FormStyles.input}
-                value={receiptPath}
-                onChangeText={setReceiptPath}
-                placeholder="comprobante.jpg"
-                placeholderTextColor={Colors.textSecondary}
-            />
+            <Text style={FormStyles.fieldLabel}>Comprobante de pago (opcional)</Text>
+            <TouchableOpacity style={FormStyles.button} onPress={handlePickReceipt}>
+                <Text style={FormStyles.buttonText}>
+                    {receiptAsset ? "Cambiar comprobante" : "Seleccionar comprobante"}
+                </Text>
+            </TouchableOpacity>
+
+            {receiptAsset && (
+                <View style={{ marginBottom: SPACING.md }}>
+                    <Image
+                        source={{ uri: receiptAsset.uri }}
+                        style={{ width: "100%", height: 180, borderRadius: 8, marginBottom: SPACING.xs }}
+                        contentFit="cover"
+                    />
+                    <TouchableOpacity
+                        style={FormStyles.cancelButton}
+                        onPress={() => setReceiptAsset(null)}
+                    >
+                        <Text style={FormStyles.cancelButtonText}>Quitar comprobante</Text>
+                    </TouchableOpacity>
+                </View>
+            )}
 
             <TouchableOpacity
                 style={[FormStyles.button, submitting && FormStyles.buttonDisabled]}
@@ -400,6 +509,10 @@ export default function ReservationScreen() {
                     <Text style={FormStyles.buttonText}>Confirmar solicitud de reserva</Text>
                 )}
             </TouchableOpacity>
+
+            {submitting && statusMessage && (
+                <Text style={AdminStyles.reservationMeta}>{statusMessage}</Text>
+            )}
 
             <TouchableOpacity
                 style={FormStyles.cancelButton}

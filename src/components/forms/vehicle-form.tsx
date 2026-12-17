@@ -1,4 +1,4 @@
-// Resumen: Formulario completo de nuevo vehículo con selector de imagen principal y galería en archivos locales, creación en /vehicles y subida secuencial de imágenes a /api/media/resources con su sortOrder.
+// Resumen: Formulario completo de nuevo vehículo que sube las imágenes mediante Axios (api.post) con transformRequest para evitar el error Unsupported FormDataPart implementation de fetch en React Native.
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Picker } from "@react-native-picker/picker";
@@ -94,20 +94,20 @@ async function uploadSingleVehicleImage(
         ? `${baseUrl}/media/resources`
         : `${baseUrl}/api/media/resources`;
 
-    const headers: Record<string, string> = {};
+    const headers: Record<string, string> = {
+        "Content-Type": "multipart/form-data",
+    };
     if (token) {
         headers.Authorization = `Bearer ${token}`;
     }
 
-    const response = await fetch(endpoint, {
-        method: "POST",
+    const response = await api.post(endpoint, formData, {
         headers,
-        body: formData,
+        transformRequest: (data) => data,
     });
 
-    const data = await response.json();
-    if (!response.ok || !data?.success) {
-        throw new Error(data?.message || `Error al subir imagen #${sortOrder}`);
+    if (!response.data?.success) {
+        throw new Error(response.data?.message || `Error al subir imagen #${sortOrder}`);
     }
 }
 
