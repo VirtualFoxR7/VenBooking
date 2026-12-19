@@ -1,7 +1,12 @@
-// Resumen: Exporta ReservationItem y los tipos base de reservación desde types/reservation.ts para evitar errores de importación.
 export type AssetType = "inn" | "room" | "vehicle";
 
-export type PaymentMethod = "bank_transfer" | "binance" | "mobile_payment";
+export type PaymentMethod =
+  | "bank_transfer"
+  | "binance"
+  | "mobile_payment"
+  | "paypal"
+  | "zelle"
+  | "zinli";
 
 export type ReservationStatus = "Pending" | "Confirmed" | "Cancelled";
 

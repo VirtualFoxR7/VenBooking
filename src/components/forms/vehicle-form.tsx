@@ -1,10 +1,12 @@
-// Resumen: Verifica sesión y token en VehicleForm, mejora la edición decimal de price y normaliza la placa al enviar POST /vehicles.
+// Resumen: Formulario completo de nuevo vehículo que sube las imágenes mediante Axios (api.post) con transformRequest para evitar el error Unsupported FormDataPart implementation de fetch en React Native.
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Picker } from "@react-native-picker/picker";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { Controller, useForm } from "react-hook-form";
+import * as ImagePicker from "expo-image-picker";
+import { Image } from "expo-image";
 import {
     ActivityIndicator,
     Alert,
@@ -28,6 +30,12 @@ interface VehicleFormProps {
     defaultInnId?: number;
 }
 
+export interface PickedVehicleMediaAsset {
+    uri: string;
+    fileName: string;
+    mimeType: string;
+}
+
 const currentYear = new Date().getFullYear() + 1;
 
 const vehicleFormSchema = z.object({
@@ -42,22 +50,75 @@ const vehicleFormSchema = z.object({
         .max(currentYear, "El año no es válido"),
     registration_plate: z.string().trim().min(3, "Ingresa la placa o matrícula"),
     description: z.string().trim().min(5, "Ingresa una descripción"),
-    image_url: z
-        .string()
-        .trim()
-        .url("Ingresa una URL válida")
-        .or(z.literal("")),
     price: z.number().positive("El precio debe ser mayor que 0"),
     capacity: z.number().int().positive("La capacidad debe ser al menos 1"),
 });
 
 type VehicleFormValues = z.infer<typeof vehicleFormSchema>;
 
+function mapPickerAssets(
+    assets: ImagePicker.ImagePickerAsset[],
+    prefix: string
+): PickedVehicleMediaAsset[] {
+    return assets.map((asset, index) => {
+        const mimeType = asset.mimeType || "image/jpeg";
+        const ext = mimeType.split("/")[1] || "jpg";
+        const fileName =
+            asset.fileName || `${prefix}-${Date.now()}-${index + 1}.${ext}`;
+        return {
+            uri: asset.uri,
+            fileName,
+            mimeType,
+        };
+    });
+}
+
+async function uploadSingleVehicleImage(
+    vehicleId: number,
+    asset: PickedVehicleMediaAsset,
+    sortOrder: number,
+    token: string | null
+): Promise<void> {
+    const formData = new FormData();
+    formData.append("resourceType", "vehicle");
+    formData.append("resourceId", String(vehicleId));
+    formData.append("sortOrder", String(sortOrder));
+    formData.append("file", {
+        uri: asset.uri,
+        name: asset.fileName,
+        type: asset.mimeType,
+    } as unknown as Blob);
+
+    const baseUrl = String(api.defaults.baseURL || "").replace(/\/$/, "");
+    const endpoint = baseUrl.endsWith("/api")
+        ? `${baseUrl}/media/resources`
+        : `${baseUrl}/api/media/resources`;
+
+    const headers: Record<string, string> = {
+        "Content-Type": "multipart/form-data",
+    };
+    if (token) {
+        headers.Authorization = `Bearer ${token}`;
+    }
+
+    const response = await api.post(endpoint, formData, {
+        headers,
+        transformRequest: (data) => data,
+    });
+
+    if (!response.data?.success) {
+        throw new Error(response.data?.message || `Error al subir imagen #${sortOrder}`);
+    }
+}
+
 export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
     const [inns, setInns] = useState<InnOption[]>([]);
     const [loadingInns, setLoadingInns] = useState(true);
     const [hasSession, setHasSession] = useState(false);
     const [priceText, setPriceText] = useState("");
+    const [coverImage, setCoverImage] = useState<PickedVehicleMediaAsset | null>(null);
+    const [galleryImages, setGalleryImages] = useState<PickedVehicleMediaAsset[]>([]);
+    const [uploadProgress, setUploadProgress] = useState<string | null>(null);
 
     const {
         control,
@@ -74,7 +135,6 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
             year: new Date().getFullYear(),
             registration_plate: "",
             description: "",
-            image_url: "",
             price: 0,
             capacity: 0,
         },
@@ -133,7 +193,54 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
         loadOwnerInns();
     }, [defaultInnId, setValue]);
 
-    const onSubmit = async (values: VehicleFormValues) => {
+    const handlePickCoverImage = async () => {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+            Alert.alert(
+                "Permiso requerido",
+                "Permite el acceso a la galería para elegir la imagen principal"
+            );
+            return;
+        }
+
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ["images"],
+            allowsMultipleSelection: false,
+            quality: 0.85,
+        });
+
+        if (!result.canceled && result.assets?.length) {
+            setCoverImage(mapPickerAssets([result.assets[0]], "vehicle-cover")[0]);
+        }
+    };
+
+    const handlePickGalleryImages = async () => {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+            Alert.alert(
+                "Permiso requerido",
+                "Permite el acceso a la galería para agregar fotos a la galería"
+            );
+            return;
+        }
+
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ["images"],
+            allowsMultipleSelection: true,
+            quality: 0.85,
+        });
+
+        if (!result.canceled && result.assets?.length) {
+            const mapped = mapPickerAssets(result.assets, "vehicle-gallery");
+            setGalleryImages((prev) => [...prev, ...mapped]);
+        }
+    };
+
+    const handleRemoveGalleryImage = (indexToRemove: number) => {
+        setGalleryImages((prev) => prev.filter((_, idx) => idx !== indexToRemove));
+    };
+
+    const onSubmit = async (values: VehicleFormValues): Promise<void> => {
         const currentToken = await SecureStore.getItemAsync("userToken");
         if (!hasSession && !currentToken) {
             Alert.alert(
@@ -144,6 +251,8 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
         }
 
         try {
+            setUploadProgress("Guardando datos del vehículo...");
+
             const payload = {
                 inn_id: values.inn_id,
                 type: values.type,
@@ -152,7 +261,6 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
                 year: values.year,
                 registration_plate: values.registration_plate.trim().toUpperCase(),
                 description: values.description,
-                image_url: values.image_url || null,
                 price: values.price,
                 capacity: values.capacity,
                 status: "available",
@@ -161,17 +269,54 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
 
             const response = await api.post("/vehicles", payload);
 
-            if (response.data?.success) {
-                Alert.alert("Éxito", "El vehículo se registró correctamente");
-                router.back();
-            } else {
-                Alert.alert("Aviso", response.data?.message || "No se pudo guardar el vehículo");
+            if (!response.data?.success) {
+                setUploadProgress(null);
+                Alert.alert(
+                    "Aviso",
+                    response.data?.message || "No se pudo guardar el vehículo"
+                );
+                return;
             }
-        } catch (error: any) {
+
+            const createdVehicle = response.data?.data || response.data;
+            const vehicleId = Number(createdVehicle?.id ?? createdVehicle?.vehicle_id);
+
+            const orderedAssets: PickedVehicleMediaAsset[] = [
+                ...(coverImage ? [coverImage] : []),
+                ...galleryImages,
+            ];
+
+            if (vehicleId && orderedAssets.length > 0) {
+                for (let i = 0; i < orderedAssets.length; i += 1) {
+                    setUploadProgress(
+                        `Subiendo imagen ${i + 1} de ${orderedAssets.length}...`
+                    );
+                    await uploadSingleVehicleImage(
+                        vehicleId,
+                        orderedAssets[i],
+                        i + 1,
+                        currentToken
+                    );
+                }
+            }
+
+            setUploadProgress(null);
+            Alert.alert(
+                "Éxito",
+                "El vehículo y sus imágenes se registraron correctamente"
+            );
+            router.back();
+        } catch (error: unknown) {
+            setUploadProgress(null);
             console.error("Error al registrar vehículo:", error);
+            const axiosErr = error as {
+                response?: { data?: { message?: string; error?: string } };
+                message?: string;
+            };
             const message =
-                error?.response?.data?.message ||
-                error?.response?.data?.error ||
+                axiosErr?.response?.data?.message ||
+                axiosErr?.response?.data?.error ||
+                axiosErr?.message ||
                 "Ocurrió un error al enviar el formulario";
             Alert.alert("Error", message);
         }
@@ -336,24 +481,55 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
                     />
                 )}
             />
-            {errors.description && <Text style={stylesl.errorText}>{errors.description.message}</Text>}
+            {errors.description && (
+                <Text style={stylesl.errorText}>{errors.description.message}</Text>
+            )}
 
-            <Controller
-                control={control}
-                name="image_url"
-                render={({ field: { onChange, onBlur, value } }) => (
-                    <TextInput
-                        style={[stylesl.input, errors.image_url && stylesl.inputError]}
-                        placeholder="URL de imagen"
-                        value={value}
-                        onBlur={onBlur}
-                        onChangeText={onChange}
-                        autoCapitalize="none"
-                        keyboardType="url"
+            <TouchableOpacity style={stylesl.button} onPress={handlePickCoverImage}>
+                <Text style={stylesl.buttonText}>
+                    {coverImage
+                        ? "Cambiar imagen principal"
+                        : "Seleccionar imagen principal"}
+                </Text>
+            </TouchableOpacity>
+
+            {coverImage && (
+                <View style={{ marginBottom: 8 }}>
+                    <Image
+                        source={{ uri: coverImage.uri }}
+                        style={{ width: "100%", height: 160, borderRadius: 8 }}
+                        contentFit="cover"
                     />
-                )}
-            />
-            {errors.image_url && <Text style={stylesl.errorText}>{errors.image_url.message}</Text>}
+                    <TouchableOpacity
+                        style={stylesl.button}
+                        onPress={() => setCoverImage(null)}
+                    >
+                        <Text style={stylesl.buttonText}>Quitar imagen principal</Text>
+                    </TouchableOpacity>
+                </View>
+            )}
+
+            <TouchableOpacity style={stylesl.button} onPress={handlePickGalleryImages}>
+                <Text style={stylesl.buttonText}>
+                    Agregar fotos a la galería ({galleryImages.length})
+                </Text>
+            </TouchableOpacity>
+
+            {galleryImages.map((img, index) => (
+                <View key={`${img.uri}-${index}`} style={{ width: "100%", marginBottom: 8 }}>
+                    <Image
+                        source={{ uri: img.uri }}
+                        style={{ width: "100%", height: 140, borderRadius: 8, marginBottom: 6 }}
+                        contentFit="cover"
+                    />
+                    <TouchableOpacity
+                        style={stylesl.button}
+                        onPress={() => handleRemoveGalleryImage(index)}
+                    >
+                        <Text style={stylesl.buttonText}>Quitar foto #{index + 1}</Text>
+                    </TouchableOpacity>
+                </View>
+            ))}
 
             <Controller
                 control={control}
@@ -378,7 +554,9 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
                             const cleaned = text.replace(/[^0-9.]/g, "");
                             const parts = cleaned.split(".");
                             const normalized =
-                                parts.length > 2 ? `${parts[0]}.${parts.slice(1).join("")}` : cleaned;
+                                parts.length > 2
+                                    ? `${parts[0]}.${parts.slice(1).join("")}`
+                                    : cleaned;
                             setPriceText(normalized);
                             const parsed = parseFloat(normalized);
                             onChange(Number.isNaN(parsed) ? 0 : parsed);
@@ -407,7 +585,9 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
                     />
                 )}
             />
-            {errors.capacity && <Text style={stylesl.errorText}>{errors.capacity.message}</Text>}
+            {errors.capacity && (
+                <Text style={stylesl.errorText}>{errors.capacity.message}</Text>
+            )}
 
             <TouchableOpacity
                 style={[stylesl.button, { marginTop: 12 }, isSubmitting && { opacity: 0.7 }]}
@@ -415,7 +595,7 @@ export default function VehicleForm({ defaultInnId }: VehicleFormProps) {
                 disabled={isSubmitting}
             >
                 <Text style={stylesl.buttonText}>
-                    {isSubmitting ? "Guardando..." : "Guardar Vehículo"}
+                    {isSubmitting ? uploadProgress || "Guardando..." : "Guardar Vehículo"}
                 </Text>
             </TouchableOpacity>
         </ScrollView>

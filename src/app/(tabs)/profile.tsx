@@ -1,4 +1,4 @@
-// Resumen: Actualiza el componente Profile para usar Colors desde @/constants/colors y FONTS, RADIUS y SPACING desde @/constants/theme, corrigiendo la referencia a COLORS.primary y unificando los colores de la pantalla.
+// Resumen: Entrega el componente Profile completo leyendo avatarUri/profile_image_url y coverUri/banner_image_url desde la sesión, manteniendo la subida vía FormData hacia /profile/media y la carga segura de favoritos.
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -36,6 +36,8 @@ interface UserSession {
   profile_type?: string | null;
   avatarUri?: string;
   coverUri?: string;
+  profile_image_url?: string | null;
+  banner_image_url?: string | null;
 }
 
 interface FavoriteInnItem {
@@ -81,6 +83,11 @@ const Profile = () => {
           const parsed = JSON.parse(storedData) as UserSession;
           const sessionUser =
             (parsed as { user?: UserSession })?.user || parsed;
+          const resolvedAvatar =
+            sessionUser.avatarUri || sessionUser.profile_image_url || "";
+          const resolvedCover =
+            sessionUser.coverUri || sessionUser.banner_image_url || "";
+
           setUserData(sessionUser);
           setEmail(sessionUser.email || "");
           setUsername(
@@ -90,11 +97,11 @@ const Profile = () => {
                 .join(" ") ||
               ""
           );
-          if (sessionUser.avatarUri) {
-            setAvatarUri(sessionUser.avatarUri);
+          if (resolvedAvatar) {
+            setAvatarUri(resolvedAvatar);
           }
-          if (sessionUser.coverUri) {
-            setCoverUri(sessionUser.coverUri);
+          if (resolvedCover) {
+            setCoverUri(resolvedCover);
           }
         }
       } catch (e) {
@@ -113,6 +120,10 @@ const Profile = () => {
   }, []);
 
   useEffect(() => {
+    if (cargando) {
+      return;
+    }
+
     let isMounted = true;
 
     async function loadFavoritesInns() {
@@ -124,13 +135,17 @@ const Profile = () => {
       }
 
       try {
-        setCargandoFavoritos(true);
+        if (isMounted) {
+          setCargandoFavoritos(true);
+        }
         const respuesta = await api.get("/inns");
         if (isMounted && respuesta.data?.success) {
           setInns(respuesta.data.data || []);
         }
       } catch (error) {
-        console.error("Error al cargar favoritos en perfil:", error);
+        if (isMounted) {
+          console.error("Error al cargar favoritos en perfil:", error);
+        }
       } finally {
         if (isMounted) {
           setCargandoFavoritos(false);
@@ -143,7 +158,7 @@ const Profile = () => {
     return () => {
       isMounted = false;
     };
-  }, [favorites]);
+  }, [cargando, favorites]);
 
   const favoriteData = useMemo(() => {
     const favIds = (favorites || []).map((id: string | number) =>
@@ -200,16 +215,59 @@ const Profile = () => {
       });
 
       if (!result.canceled && result.assets.length > 0) {
-        const nuevaUri = result.assets[0].uri;
+        const asset = result.assets[0];
+        const mimeType = asset.mimeType || "image/jpeg";
+        const extension = mimeType.split("/")[1] || "jpg";
+        const fileName = asset.fileName || `${target}-${Date.now()}.${extension}`;
 
-        if (target === "avatar") {
-          setAvatarUri(nuevaUri);
-        } else {
-          setCoverUri(nuevaUri);
+        const formData = new FormData();
+        formData.append("field", target);
+        if (userData?.id) {
+          formData.append("userId", String(userData.id));
+        }
+        formData.append("file", {
+          uri: asset.uri,
+          name: fileName,
+          type: mimeType,
+        } as unknown as Blob);
+
+        const token = await SecureStore.getItemAsync("userToken");
+        const headers: Record<string, string> = {};
+        if (token) {
+          headers.Authorization = `Bearer ${token}`;
         }
 
-        const patch =
-          target === "avatar" ? { avatarUri: nuevaUri } : { coverUri: nuevaUri };
+        const response = await api.post("/profile/media", formData, {
+          headers,
+          transformRequest: (data, reqHeaders) => {
+            if (reqHeaders && typeof reqHeaders === "object") {
+              delete (reqHeaders as Record<string, unknown>)["Content-Type"];
+            }
+            return data;
+          },
+        });
+
+        const uploadedUrl: string | undefined =
+          response.data?.url ||
+          response.data?.profile_image_url ||
+          response.data?.banner_image_url;
+
+        if (!response.data?.success || !uploadedUrl) {
+          throw new Error(
+            response.data?.message || "No se recibió la URL de la imagen."
+          );
+        }
+
+        if (target === "avatar") {
+          setAvatarUri(uploadedUrl);
+        } else {
+          setCoverUri(uploadedUrl);
+        }
+
+        const patch: Partial<UserSession> =
+          target === "avatar"
+            ? { avatarUri: uploadedUrl, profile_image_url: uploadedUrl }
+            : { coverUri: uploadedUrl, banner_image_url: uploadedUrl };
         setUserData((prev) => (prev ? { ...prev, ...patch } : patch));
 
         const storedSession = await SecureStore.getItemAsync("userSession");
@@ -227,7 +285,7 @@ const Profile = () => {
         }
       }
     } catch (error) {
-      console.error("Error al seleccionar la imagen:", error);
+      console.error("Error al subir la imagen:", error);
       Alert.alert(
         "Error",
         target === "avatar"
@@ -256,11 +314,13 @@ const Profile = () => {
       setEmail(trimmedEmail);
       setUsername(trimmedUsername);
 
-      const updatedFields = {
+      const updatedFields: Partial<UserSession> = {
         email: trimmedEmail,
         username: trimmedUsername,
         avatarUri,
         coverUri,
+        profile_image_url: avatarUri,
+        banner_image_url: coverUri,
       };
 
       setUserData((prev) => (prev ? { ...prev, ...updatedFields } : updatedFields));

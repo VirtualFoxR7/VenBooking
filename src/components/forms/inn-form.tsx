@@ -1,10 +1,12 @@
-// Resumen: Verifica sesión y token antes de enviar, protege la edición manual del correo y mantiene la cascada de estados, municipios y parroquias en InnForm.
+// Resumen: Formulario completo de nueva posada que sube las imágenes usando Axios (api.post) para evitar el error Unsupported FormDataPart implementation en fetch de React Native.
 import { useEffect, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Picker } from "@react-native-picker/picker";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import { Controller, useFieldArray, useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
+import * as ImagePicker from "expo-image-picker";
+import { Image } from "expo-image";
 import {
     ActivityIndicator,
     Alert,
@@ -27,27 +29,15 @@ interface LocationItem {
     status?: number;
 }
 
-const galleryItemSchema = z.object({
-    url: z
-        .string()
-        .trim()
-        .refine(
-            (val) => val === "" || z.string().url().safeParse(val).success,
-            "Ingresa una URL válida"
-        ),
-});
+export interface PickedMediaAsset {
+    uri: string;
+    fileName: string;
+    mimeType: string;
+}
 
 const innFormSchema = z.object({
     name: z.string().trim().min(3, "El nombre debe tener al menos 3 caracteres"),
     description: z.string().trim().min(10, "La descripción debe tener al menos 10 caracteres"),
-    image_url: z
-        .string()
-        .trim()
-        .refine(
-            (val) => val === "" || z.string().url().safeParse(val).success,
-            "Ingresa una URL válida"
-        ),
-    galleryImages: z.array(galleryItemSchema),
     phone: z.string().trim().min(7, "Ingresa un teléfono válido"),
     email: z.string().trim().email("Ingresa un correo electrónico válido"),
     state_id: z.number().int().positive("Selecciona un estado"),
@@ -56,6 +46,61 @@ const innFormSchema = z.object({
 });
 
 type InnFormValues = z.infer<typeof innFormSchema>;
+
+function mapPickerAssets(
+    assets: ImagePicker.ImagePickerAsset[],
+    prefix: string
+): PickedMediaAsset[] {
+    return assets.map((asset, index) => {
+        const mimeType = asset.mimeType || "image/jpeg";
+        const ext = mimeType.split("/")[1] || "jpg";
+        const fileName =
+            asset.fileName || `${prefix}-${Date.now()}-${index + 1}.${ext}`;
+        return {
+            uri: asset.uri,
+            fileName,
+            mimeType,
+        };
+    });
+}
+
+async function uploadSingleInnImage(
+    innId: number,
+    asset: PickedMediaAsset,
+    sortOrder: number,
+    token: string | null
+): Promise<void> {
+    const formData = new FormData();
+    formData.append("resourceType", "inn");
+    formData.append("resourceId", String(innId));
+    formData.append("sortOrder", String(sortOrder));
+    formData.append("file", {
+        uri: asset.uri,
+        name: asset.fileName,
+        type: asset.mimeType,
+    } as unknown as Blob);
+
+    const baseUrl = String(api.defaults.baseURL || "").replace(/\/$/, "");
+    const endpoint = baseUrl.endsWith("/api")
+        ? `${baseUrl}/media/resources`
+        : `${baseUrl}/api/media/resources`;
+
+    const headers: Record<string, string> = {
+        "Content-Type": "multipart/form-data",
+    };
+    if (token) {
+        headers.Authorization = `Bearer ${token}`;
+    }
+
+    const response = await api.post(endpoint, formData, {
+        headers,
+        transformRequest: (data) => data,
+    });
+
+    if (!response.data?.success) {
+        throw new Error(response.data?.message || `Error al subir imagen #${sortOrder}`);
+    }
+}
 
 export default function InnForm() {
     const [userId, setUserId] = useState<number | null>(null);
@@ -66,6 +111,9 @@ export default function InnForm() {
     const [loadingStates, setLoadingStates] = useState(true);
     const [loadingMunicipalities, setLoadingMunicipalities] = useState(false);
     const [loadingParishes, setLoadingParishes] = useState(false);
+    const [coverImage, setCoverImage] = useState<PickedMediaAsset | null>(null);
+    const [galleryImages, setGalleryImages] = useState<PickedMediaAsset[]>([]);
+    const [uploadProgress, setUploadProgress] = useState<string | null>(null);
     const emailTouchedRef = useRef(false);
 
     const {
@@ -79,19 +127,12 @@ export default function InnForm() {
         defaultValues: {
             name: "",
             description: "",
-            image_url: "",
-            galleryImages: [],
             phone: "",
             email: "",
             state_id: 0,
             municipality_id: 0,
             parish_id: 0,
         },
-    });
-
-    const { fields, append, remove } = useFieldArray({
-        control,
-        name: "galleryImages",
     });
 
     const selectedStateId = watch("state_id");
@@ -224,7 +265,54 @@ export default function InnForm() {
         fetchParishes();
     }, [selectedMunicipalityId, selectedStateId, setValue]);
 
-    const onSubmit = async (values: InnFormValues) => {
+    const handlePickCoverImage = async () => {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+            Alert.alert(
+                "Permiso requerido",
+                "Permite el acceso a la galería para elegir la imagen principal"
+            );
+            return;
+        }
+
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ["images"],
+            allowsMultipleSelection: false,
+            quality: 0.85,
+        });
+
+        if (!result.canceled && result.assets?.length) {
+            setCoverImage(mapPickerAssets([result.assets[0]], "inn-cover")[0]);
+        }
+    };
+
+    const handlePickGalleryImages = async () => {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+            Alert.alert(
+                "Permiso requerido",
+                "Permite el acceso a la galería para agregar fotos a la galería"
+            );
+            return;
+        }
+
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ["images"],
+            allowsMultipleSelection: true,
+            quality: 0.85,
+        });
+
+        if (!result.canceled && result.assets?.length) {
+            const mapped = mapPickerAssets(result.assets, "inn-gallery");
+            setGalleryImages((prev) => [...prev, ...mapped]);
+        }
+    };
+
+    const handleRemoveGalleryImage = (indexToRemove: number) => {
+        setGalleryImages((prev) => prev.filter((_, idx) => idx !== indexToRemove));
+    };
+
+    const onSubmit = async (values: InnFormValues): Promise<void> => {
         const currentToken = await SecureStore.getItemAsync("userToken");
         if (!userId || (!hasToken && !currentToken)) {
             Alert.alert(
@@ -235,19 +323,11 @@ export default function InnForm() {
         }
 
         try {
-            const extraUrls = values.galleryImages
-                .map((item) => item.url.trim())
-                .filter(Boolean);
-
-            const combinedImages = Array.from(
-                new Set([values.image_url.trim(), ...extraUrls].filter(Boolean))
-            );
+            setUploadProgress("Guardando datos de la posada...");
 
             const payload = {
                 name: values.name,
                 description: values.description,
-                image_url: combinedImages[0] || null,
-                images: combinedImages,
                 phone: values.phone,
                 email: values.email,
                 user_id: userId,
@@ -260,17 +340,43 @@ export default function InnForm() {
 
             const response = await api.post("/inns", payload);
 
-            if (response.data?.success) {
-                Alert.alert("Éxito", "La posada se registró correctamente");
-                router.back();
-            } else {
+            if (!response.data?.success) {
+                setUploadProgress(null);
                 Alert.alert("Aviso", response.data?.message || "No se pudo guardar la posada");
+                return;
             }
-        } catch (error: any) {
+
+            const createdInn = response.data?.data || response.data;
+            const innId = Number(createdInn?.id ?? createdInn?.inn_id);
+
+            const orderedAssets: PickedMediaAsset[] = [
+                ...(coverImage ? [coverImage] : []),
+                ...galleryImages,
+            ];
+
+            if (innId && orderedAssets.length > 0) {
+                for (let i = 0; i < orderedAssets.length; i += 1) {
+                    setUploadProgress(
+                        `Subiendo imagen ${i + 1} de ${orderedAssets.length}...`
+                    );
+                    await uploadSingleInnImage(innId, orderedAssets[i], i + 1, currentToken);
+                }
+            }
+
+            setUploadProgress(null);
+            Alert.alert("Éxito", "La posada y sus imágenes se registraron correctamente");
+            router.back();
+        } catch (error: unknown) {
+            setUploadProgress(null);
             console.error("Error al registrar posada:", error);
+            const axiosErr = error as {
+                response?: { data?: { message?: string; error?: string } };
+                message?: string;
+            };
             const message =
-                error?.response?.data?.message ||
-                error?.response?.data?.error ||
+                axiosErr?.response?.data?.message ||
+                axiosErr?.response?.data?.error ||
+                axiosErr?.message ||
                 "Ocurrió un error al enviar el formulario";
             Alert.alert("Error", message);
         }
@@ -334,65 +440,55 @@ export default function InnForm() {
                     />
                 )}
             />
-            {errors.description && <Text style={stylesl.errorText}>{errors.description.message}</Text>}
+            {errors.description && (
+                <Text style={stylesl.errorText}>{errors.description.message}</Text>
+            )}
 
-            <Controller
-                control={control}
-                name="image_url"
-                render={({ field: { onChange, onBlur, value } }) => (
-                    <TextInput
-                        style={[stylesl.input, errors.image_url && stylesl.inputError]}
-                        placeholder="URL de imagen principal"
-                        value={value}
-                        onBlur={onBlur}
-                        onChangeText={onChange}
-                        autoCapitalize="none"
-                        keyboardType="url"
-                    />
-                )}
-            />
-            {errors.image_url && <Text style={stylesl.errorText}>{errors.image_url.message}</Text>}
+            <TouchableOpacity style={stylesl.button} onPress={handlePickCoverImage}>
+                <Text style={stylesl.buttonText}>
+                    {coverImage
+                        ? "Cambiar imagen principal"
+                        : "Seleccionar imagen principal"}
+                </Text>
+            </TouchableOpacity>
 
-            {fields.map((field, index) => (
-                <View key={field.id} style={{ width: "100%", marginBottom: 8 }}>
-                    <Controller
-                        control={control}
-                        name={`galleryImages.${index}.url`}
-                        render={({ field: { onChange, onBlur, value } }) => (
-                            <TextInput
-                                style={[
-                                    stylesl.input,
-                                    errors.galleryImages?.[index]?.url && stylesl.inputError,
-                                ]}
-                                placeholder={`URL de galería ${index + 2}`}
-                                value={value}
-                                onBlur={onBlur}
-                                onChangeText={onChange}
-                                autoCapitalize="none"
-                                keyboardType="url"
-                            />
-                        )}
+            {coverImage && (
+                <View style={{ marginBottom: 8 }}>
+                    <Image
+                        source={{ uri: coverImage.uri }}
+                        style={{ width: "100%", height: 160, borderRadius: 8 }}
+                        contentFit="cover"
                     />
-                    {errors.galleryImages?.[index]?.url && (
-                        <Text style={stylesl.errorText}>
-                            {errors.galleryImages[index]?.url?.message}
-                        </Text>
-                    )}
                     <TouchableOpacity
                         style={stylesl.button}
-                        onPress={() => remove(index)}
+                        onPress={() => setCoverImage(null)}
                     >
-                        <Text style={stylesl.buttonText}>Quitar foto</Text>
+                        <Text style={stylesl.buttonText}>Quitar imagen principal</Text>
+                    </TouchableOpacity>
+                </View>
+            )}
+
+            <TouchableOpacity style={stylesl.button} onPress={handlePickGalleryImages}>
+                <Text style={stylesl.buttonText}>
+                    Agregar fotos a la galería ({galleryImages.length})
+                </Text>
+            </TouchableOpacity>
+
+            {galleryImages.map((img, index) => (
+                <View key={`${img.uri}-${index}`} style={{ width: "100%", marginBottom: 8 }}>
+                    <Image
+                        source={{ uri: img.uri }}
+                        style={{ width: "100%", height: 140, borderRadius: 8, marginBottom: 6 }}
+                        contentFit="cover"
+                    />
+                    <TouchableOpacity
+                        style={stylesl.button}
+                        onPress={() => handleRemoveGalleryImage(index)}
+                    >
+                        <Text style={stylesl.buttonText}>Quitar foto #{index + 1}</Text>
                     </TouchableOpacity>
                 </View>
             ))}
-
-            <TouchableOpacity
-                style={stylesl.button}
-                onPress={() => append({ url: "" })}
-            >
-                <Text style={stylesl.buttonText}>Agregar foto a la galería</Text>
-            </TouchableOpacity>
 
             <Controller
                 control={control}
@@ -453,7 +549,9 @@ export default function InnForm() {
                     </View>
                 )}
             />
-            {errors.state_id && <Text style={stylesl.errorText}>{errors.state_id.message}</Text>}
+            {errors.state_id && (
+                <Text style={stylesl.errorText}>{errors.state_id.message}</Text>
+            )}
 
             <Controller
                 control={control}
@@ -531,13 +629,19 @@ export default function InnForm() {
                                 value={0}
                             />
                             {parishes.map((parish) => (
-                                <Picker.Item key={parish.id} label={parish.name} value={parish.id} />
+                                <Picker.Item
+                                    key={parish.id}
+                                    label={parish.name}
+                                    value={parish.id}
+                                />
                             ))}
                         </Picker>
                     </View>
                 )}
             />
-            {errors.parish_id && <Text style={stylesl.errorText}>{errors.parish_id.message}</Text>}
+            {errors.parish_id && (
+                <Text style={stylesl.errorText}>{errors.parish_id.message}</Text>
+            )}
 
             <TouchableOpacity
                 style={[stylesl.button, { marginTop: 12 }, isSubmitting && { opacity: 0.7 }]}
@@ -545,7 +649,7 @@ export default function InnForm() {
                 disabled={isSubmitting}
             >
                 <Text style={stylesl.buttonText}>
-                    {isSubmitting ? "Guardando..." : "Guardar Posada"}
+                    {isSubmitting ? uploadProgress || "Guardando..." : "Guardar Posada"}
                 </Text>
             </TouchableOpacity>
         </ScrollView>
