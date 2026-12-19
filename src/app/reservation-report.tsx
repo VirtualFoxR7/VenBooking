@@ -1,8 +1,9 @@
-// Resumen: Actualiza ReservationReportScreen para resolver y mostrar la imagen del comprobante desde receipt_path usando expo-image, conservando AdminStyles, FormStyles y los tokens del tema.
+// Resumen: Actualiza ReservationReportScreen para reutilizar ImageModal en la vista ampliada del comprobante, manteniendo los formatos legibles y los estilos del tema.
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Image } from "expo-image";
+import { ImageModal } from "@/components/image-modal";
 import { ReservedAssetSummary } from "@/components/reserved-asset-summary";
 import { Colors } from "@/constants/colors";
 import { AdminStyles, FormStyles } from "@/constants/global-styles";
@@ -12,6 +13,46 @@ import { ReservationItem } from "@/types/reservation";
 
 const SUPABASE_BUCKET =
     process.env.EXPO_PUBLIC_SUPABASE_BUCKET || "VenMedia";
+
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+    mobile_payment: "Pago Móvil",
+    bank_transfer: "Transferencia",
+    binance: "Binance",
+    paypal: "PayPal",
+    zelle: "Zelle",
+    zinli: "Zinli",
+};
+
+const STATUS_LABELS: Record<string, string> = {
+    Pending: "Pendiente",
+    Confirmed: "Confirmada",
+    Cancelled: "Cancelada",
+};
+
+const ASSET_TYPE_LABELS: Record<string, string> = {
+    inn: "Posada",
+    room: "Habitación",
+    vehicle: "Vehículo",
+};
+
+function formatDateDdMmYyyy(rawDate: string | null | undefined): string {
+    if (!rawDate) return "Sin fecha";
+    const match = String(rawDate).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (match) {
+        return `${match[3]}/${match[2]}/${match[1]}`;
+    }
+    return String(rawDate);
+}
+
+function formatPaymentMethod(method: string | null | undefined): string {
+    if (!method || !method.trim()) return "No especificado";
+    const normalized = method.trim().toLowerCase();
+    if (PAYMENT_METHOD_LABELS[normalized]) {
+        return PAYMENT_METHOD_LABELS[normalized];
+    }
+    const clean = normalized.replace(/_/g, " ");
+    return clean.charAt(0).toUpperCase() + clean.slice(1);
+}
 
 function resolveReceiptUri(receiptPath: string | null | undefined): string | null {
     if (!receiptPath || typeof receiptPath !== "string") return null;
@@ -45,6 +86,7 @@ export default function ReservationReportScreen() {
 
     const [reservation, setReservation] = useState<ReservationItem | null>(null);
     const [receiptUri, setReceiptUri] = useState<string | null>(null);
+    const [expandedReceipt, setExpandedReceipt] = useState(false);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -78,7 +120,6 @@ export default function ReservationReportScreen() {
                             setReceiptUri(resolveReceiptUri(String(mediaData.receipt_path)));
                         }
                     } catch {
-                        // Conserva la URL resuelta desde receipt_path si no hay respuesta del endpoint de medios
                     }
                 }
             } catch (error) {
@@ -118,53 +159,72 @@ export default function ReservationReportScreen() {
         );
     }
 
+    const statusLabel = STATUS_LABELS[reservation.status] || reservation.status;
+    const assetTypeLabel =
+        ASSET_TYPE_LABELS[reservation.reservation_type] || reservation.reservation_type;
+    const formattedStart = formatDateDdMmYyyy(reservation.start_date);
+    const formattedEnd = formatDateDdMmYyyy(reservation.end_date);
+    const paymentLabel = formatPaymentMethod(reservation.payment_method);
+
     return (
-        <ScrollView
-            style={[FormStyles.keyboardAvoid, FormStyles.screenBody]}
-            contentContainerStyle={{ paddingBottom: SPACING.xl * 4 }}
-        >
-            <Text style={FormStyles.title}>Reporte de Reservación #{reservation.id}</Text>
-
-            <View style={AdminStyles.reservationCard}>
-                <Text style={AdminStyles.reservationTitle}>Resumen de la Reserva</Text>
-                <Text style={AdminStyles.reservationMeta}>Estado: {reservation.status}</Text>
-                <Text style={AdminStyles.reservationMeta}>Tipo: {reservation.reservation_type}</Text>
-                <Text style={AdminStyles.reservationMeta}>Usuario solicitante ID: {reservation.user_id}</Text>
-                <Text style={AdminStyles.reservationMeta}>
-                    Período: {reservation.start_date} a {reservation.end_date}
-                </Text>
-                <Text style={AdminStyles.reservationMeta}>
-                    Monto total: ${Number(reservation.total_amount || 0).toFixed(2)}
-                </Text>
-                <Text style={AdminStyles.reservationMeta}>
-                    Método de pago: {reservation.payment_method || "No especificado"}
-                </Text>
-                <Text style={AdminStyles.reservationMeta}>
-                    Referencia: {reservation.reference_code || "Sin referencia"}
-                </Text>
-                {reservation.receipt_path ? (
-                    <Text style={AdminStyles.reservationMeta}>Comprobante: {reservation.receipt_path}</Text>
-                ) : null}
-
-                {displayReceiptUri ? (
-                    <View style={{ marginTop: SPACING.sm }}>
-                        <Image
-                            source={{ uri: displayReceiptUri }}
-                            style={{ width: "100%", height: 220, borderRadius: 8 }}
-                            contentFit="contain"
-                        />
-                    </View>
-                ) : null}
-            </View>
-
-            <ReservedAssetSummary reservation={reservation} />
-
-            <TouchableOpacity
-                style={[FormStyles.button, FormStyles.buttonDisabled]}
-                disabled
+        <>
+            <ScrollView
+                style={[FormStyles.keyboardAvoid, FormStyles.screenBody]}
+                contentContainerStyle={{ paddingBottom: SPACING.xl * 4 }}
             >
-                <Text style={FormStyles.buttonText}>Comprobante PDF (próximamente)</Text>
-            </TouchableOpacity>
-        </ScrollView>
+                <Text style={FormStyles.title}>Reporte de Solicitud #{reservation.id}</Text>
+
+                <View style={AdminStyles.reservationCard}>
+                    <Text style={AdminStyles.reservationTitle}>Resumen de la Reserva</Text>
+                    <Text style={AdminStyles.reservationMeta}>Estado: {statusLabel}</Text>
+                    <Text style={AdminStyles.reservationMeta}>Tipo: {assetTypeLabel}</Text>
+                    <Text style={AdminStyles.reservationMeta}>Usuario solicitante: #{reservation.user_id}</Text>
+                    <Text style={AdminStyles.reservationMeta}>
+                        Período: {formattedStart} al {formattedEnd}
+                    </Text>
+                    <Text style={AdminStyles.reservationMeta}>
+                        Total a pagar: ${Number(reservation.total_amount || 0).toFixed(2)}
+                    </Text>
+                    <Text style={AdminStyles.reservationMeta}>
+                        Forma de pago: {paymentLabel}
+                    </Text>
+                    <Text style={AdminStyles.reservationMeta}>
+                        Referencia: {reservation.reference_code || "Sin referencia"}
+                    </Text>
+
+                    {displayReceiptUri ? (
+                        <TouchableOpacity
+                            activeOpacity={0.85}
+                            style={{ marginTop: SPACING.sm }}
+                            onPress={() => setExpandedReceipt(true)}
+                        >
+                            <Image
+                                source={{ uri: displayReceiptUri }}
+                                style={{ width: "100%", height: 220, borderRadius: 8 }}
+                                contentFit="contain"
+                            />
+                            <Text style={AdminStyles.reservationMeta}>Toca para ampliar</Text>
+                        </TouchableOpacity>
+                    ) : null}
+                </View>
+
+                <ReservedAssetSummary reservation={reservation} />
+
+                <TouchableOpacity
+                    style={[FormStyles.button, FormStyles.buttonDisabled]}
+                    disabled
+                >
+                    <Text style={FormStyles.buttonText}>Comprobante PDF (próximamente)</Text>
+                </TouchableOpacity>
+            </ScrollView>
+
+            <ImageModal
+                visible={expandedReceipt && Boolean(displayReceiptUri)}
+                uri={displayReceiptUri}
+                title={`Comprobante de pago — Solicitud #${reservation.id}`}
+                subtitle={`${assetTypeLabel} · ${paymentLabel}`}
+                onClose={() => setExpandedReceipt(false)}
+            />
+        </>
     );
 }

@@ -1,4 +1,4 @@
-// Resumen: Corrige el uso de RefreshControl en FlatList dentro de UserReservationsScreen para pasar tintColor y colors con tipado válido y mantener la migración a AdminStyles y FormStyles.
+// Resumen: Actualiza UserReservationsScreen con formato legible de estados, fechas dd/mm/aaaa y etiquetas de bien ({tipo bien}: {nombre bien}) usando los datos disponibles en la reserva.
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -17,6 +17,52 @@ import { AdminStyles, FormStyles } from "@/constants/global-styles";
 import { SPACING } from "@/constants/theme";
 import api from "@/services/axios";
 import { ReservationItem } from "@/types/reservation";
+
+const STATUS_LABELS: Record<string, string> = {
+  Pending: "Pendiente",
+  Confirmed: "Confirmada",
+  Cancelled: "Cancelada",
+};
+
+function formatDateDdMmYyyy(rawDate: string | null | undefined): string {
+  if (!rawDate) return "Sin fecha";
+  const match = String(rawDate).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) {
+    return `${match[3]}/${match[2]}/${match[1]}`;
+  }
+  return String(rawDate);
+}
+
+function formatAssetLabel(item: ReservationItem): string {
+  const extended = item as ReservationItem & {
+    brand?: string;
+    model?: string;
+    registration_plate?: string;
+    type?: string;
+  };
+
+  if (item.reservation_type === "inn") {
+    const assetName =
+      item.inn_name?.trim() ||
+      (item.inn_id ? `Posada #${item.inn_id}` : "Sin nombre");
+    return `Posada: ${assetName}`;
+  }
+
+  if (item.reservation_type === "room") {
+    const roomTitle = item.room_number?.trim()
+      ? `Habitación ${item.room_number.trim()}`
+      : extended.type?.trim() ||
+        (item.room_id ? `Habitación #${item.room_id}` : "Sin nombre");
+    return `Habitación: ${roomTitle}`;
+  }
+
+  const vehicleName =
+    item.vehicle_label?.trim() ||
+    [extended.brand, extended.model].filter(Boolean).join(" ").trim() ||
+    extended.registration_plate?.trim() ||
+    (item.vehicle_id ? `Vehículo #${item.vehicle_id}` : "Sin nombre");
+  return `Vehículo: ${vehicleName}`;
+}
 
 export default function UserReservationsScreen() {
   const [reservations, setReservations] = useState<ReservationItem[]>([]);
@@ -136,12 +182,10 @@ export default function UserReservationsScreen() {
         </View>
       }
       renderItem={({ item }) => {
-        const assetRef =
-          item.reservation_type === "inn"
-            ? `Posada #${item.inn_id}`
-            : item.reservation_type === "room"
-              ? `Habitación #${item.room_id}`
-              : `Vehículo #${item.vehicle_id}`;
+        const assetRef = formatAssetLabel(item);
+        const statusLabel = STATUS_LABELS[item.status] || item.status;
+        const formattedStart = formatDateDdMmYyyy(item.start_date);
+        const formattedEnd = formatDateDdMmYyyy(item.end_date);
 
         return (
           <Pressable
@@ -149,17 +193,17 @@ export default function UserReservationsScreen() {
             onPress={() => handleOpenReservationRecord(item)}
           >
             <Text style={AdminStyles.reservationTitle}>
-              Reserva #{item.id} — {assetRef}
+              Solicitud #{item.id} — {assetRef}
             </Text>
-            <Text style={AdminStyles.reservationMeta}>Estado: {item.status}</Text>
+            <Text style={AdminStyles.reservationMeta}>Estado: {statusLabel}</Text>
             <Text style={AdminStyles.reservationMeta}>
-              Fechas: {item.start_date} a {item.end_date}
+              Fechas: {formattedStart} al {formattedEnd}
             </Text>
             <Text style={AdminStyles.reservationMeta}>
-              Total: ${Number(item.total_amount || 0).toFixed(2)}
+              Total a pagar: ${Number(item.total_amount || 0).toFixed(2)}
             </Text>
             <Text style={AdminStyles.calendarHint}>
-              Abrir registro de reservación →
+              Abrir reporte de reservación →
             </Text>
           </Pressable>
         );

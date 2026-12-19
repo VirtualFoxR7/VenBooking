@@ -1,4 +1,4 @@
-// Resumen: Integra los 6 métodos de pago en ReservationScreen, reemplaza el campo de texto de comprobante por selector de imagen con ImagePicker y sube el comprobante a /api/media/payments tras crear la reservación.
+// Resumen: Consulta las reservaciones asociadas al bien e id seleccionados para marcar en rojo en el calendario las fechas ocupadas (especialmente reservaciones Pending) junto con la selección actual y la subida de comprobante a /api/media/payments.
 import { useEffect, useMemo, useState } from "react";
 import {
     ActivityIndicator,
@@ -22,6 +22,7 @@ import {
     AssetSnapshot,
     AssetType,
     PaymentMethod,
+    ReservationItem,
     ReservationStatus,
 } from "@/types/reservation";
 
@@ -48,6 +49,12 @@ function addDaysIso(isoDate: string, daysToAdd: number): string {
     const month = String(next.getMonth() + 1).padStart(2, "0");
     const day = String(next.getDate()).padStart(2, "0");
     return `${year}-${month}-${day}`;
+}
+
+function normalizeIsoDate(rawDate: string | null | undefined): string | null {
+    if (!rawDate || typeof rawDate !== "string") return null;
+    const match = rawDate.trim().match(/^(\d{4}-\d{2}-\d{2})/);
+    return match ? match[1] : null;
 }
 
 function parseDaysBetween(startStr: string, endStr: string): number {
@@ -107,6 +114,8 @@ export default function ReservationScreen() {
     const [startDate, setStartDate] = useState("2026-12-01");
     const [endDate, setEndDate] = useState("2026-12-02");
     const [pickingField, setPickingField] = useState<"start" | "end" | null>(null);
+    const [pendingReservations, setPendingReservations] = useState<ReservationItem[]>([]);
+    const [loadingReservations, setLoadingReservations] = useState(false);
     const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("mobile_payment");
     const [referenceCode, setReferenceCode] = useState("");
     const [receiptAsset, setReceiptAsset] = useState<PickedReceiptAsset | null>(null);
@@ -160,6 +169,73 @@ export default function ReservationScreen() {
         return fromSnap > 0 ? fromSnap : 0;
     }, [params.assetId, snapshot?.id]);
 
+    useEffect(() => {
+        if (!resolvedAssetId) {
+            setPendingReservations([]);
+            return;
+        }
+
+        let active = true;
+
+        async function fetchPendingReservationsForAsset() {
+            setLoadingReservations(true);
+            try {
+                const response = await api.get("/reservations", {
+                    params: {
+                        reservation_type: resolvedAssetType,
+                        asset_id: resolvedAssetId,
+                        inn_id: resolvedAssetType === "inn" ? resolvedAssetId : undefined,
+                        room_id: resolvedAssetType === "room" ? resolvedAssetId : undefined,
+                        vehicle_id: resolvedAssetType === "vehicle" ? resolvedAssetId : undefined,
+                        status: "Pending",
+                    },
+                });
+
+                const rawList: ReservationItem[] = Array.isArray(response.data?.data)
+                    ? response.data.data
+                    : Array.isArray(response.data)
+                        ? response.data
+                        : [];
+
+                const filteredPending = rawList.filter((item) => {
+                    const itemType = String(item?.reservation_type || "").toLowerCase();
+                    const typeMatches = itemType ? itemType === resolvedAssetType : true;
+
+                    const linkedId =
+                        resolvedAssetType === "inn"
+                            ? Number(item?.inn_id ?? 0)
+                            : resolvedAssetType === "room"
+                                ? Number(item?.room_id ?? 0)
+                                : Number(item?.vehicle_id ?? 0);
+
+                    const idMatches = linkedId > 0 ? linkedId === resolvedAssetId : true;
+                    const statusMatches = String(item?.status || "").toLowerCase() === "pending";
+
+                    return typeMatches && idMatches && statusMatches;
+                });
+
+                if (active) {
+                    setPendingReservations(filteredPending);
+                }
+            } catch (error) {
+                console.error("Error consultando reservaciones pendientes del bien:", error);
+                if (active) {
+                    setPendingReservations([]);
+                }
+            } finally {
+                if (active) {
+                    setLoadingReservations(false);
+                }
+            }
+        }
+
+        fetchPendingReservationsForAsset();
+
+        return () => {
+            active = false;
+        };
+    }, [resolvedAssetId, resolvedAssetType]);
+
     const unitPrice = useMemo(() => {
         const rawPrice = Number(snapshot?.price ?? 0);
         return Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : 0;
@@ -188,12 +264,31 @@ export default function ReservationScreen() {
     const markedDates = useMemo(() => {
         const marks: Record<string, any> = {};
 
+        pendingReservations.forEach((resItem) => {
+            const resStart = normalizeIsoDate(resItem.start_date);
+            const resEnd = normalizeIsoDate(resItem.end_date);
+            if (!resStart) return;
+
+            const finalEnd = resEnd && resEnd >= resStart ? resEnd : resStart;
+            let cursor = resStart;
+            let guard = 0;
+
+            while (cursor <= finalEnd && guard < 366) {
+                marks[cursor] = {
+                    color: Colors.error,
+                    textColor: Colors.onPrimary,
+                };
+                cursor = addDaysIso(cursor, 1);
+                guard += 1;
+            }
+        });
+
         if (startDate && endDate && endDate > startDate) {
             let cursor = addDaysIso(startDate, 1);
             while (cursor < endDate) {
                 marks[cursor] = {
-                    color: Colors.secondaryContainer,
-                    textColor: Colors.text,
+                    color: marks[cursor]?.color === Colors.error ? Colors.error : Colors.secondaryContainer,
+                    textColor: marks[cursor]?.color === Colors.error ? Colors.onPrimary : Colors.text,
                 };
                 cursor = addDaysIso(cursor, 1);
             }
@@ -216,7 +311,7 @@ export default function ReservationScreen() {
         }
 
         return marks;
-    }, [startDate, endDate]);
+    }, [pendingReservations, startDate, endDate]);
 
     const handleDayPress = (day: DateData) => {
         const selected = day.dateString;
@@ -239,11 +334,6 @@ export default function ReservationScreen() {
             setPickingField(null);
         }
     };
-
-    const todayIso = useMemo(
-        () => addDaysIso(new Date().toISOString().slice(0, 10), 0),
-        []
-    );
 
     const handlePickReceipt = async () => {
         const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -391,6 +481,15 @@ export default function ReservationScreen() {
                 <Text style={AdminStyles.reservationTitle}>
                     Total estimado: ${totalAmount.toFixed(2)}
                 </Text>
+                {loadingReservations ? (
+                    <Text style={AdminStyles.reservationMeta}>
+                        Revisando reservaciones pendientes...
+                    </Text>
+                ) : (
+                    <Text style={AdminStyles.reservationMeta}>
+                        Reservaciones pendientes en este bien: {pendingReservations.length}
+                    </Text>
+                )}
             </View>
 
             <Text style={FormStyles.fieldLabel}>Fecha de inicio</Text>
@@ -417,12 +516,13 @@ export default function ReservationScreen() {
                 <View style={AdminStyles.calendarSection}>
                     <Text style={AdminStyles.calendarHint}>
                         {pickingField === "start"
-                            ? "Selecciona la fecha de entrada"
-                            : "Selecciona la fecha de salida"}
+                            ? "Selecciona la fecha de entrada (en rojo: reservas pendientes)"
+                            : "Selecciona la fecha de salida (en rojo: reservas pendientes)"}
                     </Text>
                     <Calendar
+                        key={`${pickingField}-${pickingField === "end" ? endDate : startDate}-${pendingReservations.length}`}
                         current={pickingField === "end" ? endDate : startDate}
-                        minDate={pickingField === "end" ? addDaysIso(startDate, 1) : todayIso}
+                        minDate={pickingField === "end" ? addDaysIso(startDate, 1) : undefined}
                         markingType="period"
                         markedDates={markedDates}
                         onDayPress={handleDayPress}

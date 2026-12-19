@@ -1,4 +1,3 @@
-// Resumen: Separa la lógica de carga y navegación de RoomElement respecto de RoomElementView, elimina stateStyles local usando InventoryStyles y ajusta el título y la descripción para evitar desbordes y truncar a dos líneas con puntos suspensivos.
 import { InventoryStyles } from "@/constants/global-styles";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -29,7 +28,7 @@ function RoomElementView({
   if (isLoading) {
     return (
       <View style={InventoryStyles.feedbackContainer}>
-        <Text>Loading...</Text>
+        <Text>Cargando...</Text>
       </View>
     );
   }
@@ -37,7 +36,7 @@ function RoomElementView({
   if (!room) {
     return (
       <View style={InventoryStyles.feedbackContainer}>
-        <Text>Room not found</Text>
+        <Text>Habitación no encontrada</Text>
       </View>
     );
   }
@@ -45,8 +44,8 @@ function RoomElementView({
   const isMinimal = variant === "minimal";
   const coverUri = room.images?.[0] || room.image_url || undefined;
   const titleLabel = isMinimal
-    ? `Room ${room.room_number} - ${room.type}`
-    : `Room ${room.room_number}`;
+    ? `Habitación ${room.room_number} - ${room.type}`
+    : `Habitación ${room.room_number}`;
 
   return (
     <Pressable
@@ -99,10 +98,10 @@ function RoomElementView({
           {isMinimal ? (
             <>
               <Text numberOfLines={1} ellipsizeMode="tail">
-                Quality: {room.quality}
+                Calidad: {room.quality}
               </Text>
               <Text numberOfLines={1} ellipsizeMode="tail">
-                Price: ${room.price}
+                Precio: ${room.price}
               </Text>
             </>
           ) : (
@@ -111,7 +110,7 @@ function RoomElementView({
                 {room.type}
               </Text>
               <Text numberOfLines={1} ellipsizeMode="tail">
-                Price: ${room.price}
+                Precio: ${room.price}
               </Text>
             </>
           )}
